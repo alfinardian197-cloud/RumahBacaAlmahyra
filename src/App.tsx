@@ -101,7 +101,7 @@ export default function App() {
   const [readingBookId, setReadingBookId] = useState<string | null>(null);
 
   const [publicPage, setPublicPage] = useState<PublicPageId>('beranda');
-  const [memberPage, setMemberPage] = useState<'passport' | 'catalog' | 'schedule'>('passport');
+  const [memberPage, setMemberPage] = useState<'passport' | 'paud' | 'catalog' | 'schedule'>('passport');
   const [adminPage, setAdminPage] = useState<'data' | 'reports' | 'appearance'>('data');
 
   const authHeaders = useMemo((): Record<string, string> => {
@@ -540,6 +540,7 @@ export default function App() {
     if (session.role === 'anggota') {
       return [
         { id: 'passport', label: 'E-Paspor Saya' },
+        { id: 'paud', label: 'Belajar 3–6 Th' },
         { id: 'catalog', label: 'Katalog & Misi' },
         { id: 'schedule', label: 'Riwayat & Jadwal' },
       ];
@@ -561,7 +562,7 @@ export default function App() {
     if (!session) {
       handleSelectPublicPage(id as PublicPageId);
     } else if (session.role === 'anggota') {
-      setMemberPage(id as 'passport' | 'catalog' | 'schedule');
+      setMemberPage(id as 'passport' | 'paud' | 'catalog' | 'schedule');
     } else {
       setAdminPage(id as 'data' | 'reports' | 'appearance');
     }

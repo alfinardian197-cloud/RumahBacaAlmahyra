@@ -68,6 +68,10 @@ import { HomepageShowcaseStage } from './HomepageShowcaseStage';
 import { LeaderboardAndStoryStudio } from './LeaderboardAndStoryStudio';
 import { PassportAndQuizHub } from './PassportAndQuizHub';
 import { PWAInstallButton } from './PWAInstallButton';
+import {
+  EarlyLearningHub,
+  type EarlyLearningSectionId,
+} from './earlyLearning/EarlyLearningHub';
 import { ResilientImage } from './ResilientImage';
 import { TestimonialsSection } from './TestimonialsSection';
 import type { PublicPageId, PublicRoleMode } from './TopBar';
@@ -246,6 +250,13 @@ export function PublicLanding({
   const [certModalOpen, setCertModalOpen] = useState(false);
   const [selectedVideoZoneId, setSelectedVideoZoneId] = useState<string>('all');
   const [selectedVideoId, setSelectedVideoId] = useState<string | undefined>(undefined);
+  const [paudInitialSection, setPaudInitialSection] =
+    useState<EarlyLearningSectionId>('huruf');
+
+  const handleOpenPaud = (section: EarlyLearningSectionId = 'huruf') => {
+    setPaudInitialSection(section);
+    onChangePage('belajar-paud');
+  };
 
   const handleOpenVideos = (zoneId: string = 'all', videoId?: string) => {
     setSelectedVideoZoneId(zoneId);
@@ -1004,6 +1015,65 @@ export function PublicLanding({
               onExploreAchievement={() => onChangePage('prestasi')}
             />
 
+            {/* Spotlight Taman Belajar Interaktif PAUD (Usia 3–6 Tahun) */}
+            <section
+              aria-label="Taman Belajar Interaktif Usia 3 sampai 6 Tahun"
+              className="rounded-3xl border-2 border-[#A7F3D0] bg-gradient-to-br from-[#F0FDF4] via-[#FFFDF6] to-[#E0F2FE] p-5 sm:p-6 shadow-sm space-y-4 dark:border-[#245C3E] dark:from-[#10251C] dark:via-[#10211A] dark:to-[#10222E]"
+            >
+              <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                <div className="space-y-1">
+                  <p className="text-xs font-extrabold text-[#087C3B] dark:text-[#6EE7B7]">
+                    Fitur Baru · Pembelajaran Interaktif Anak Usia 3–6 Tahun
+                  </p>
+                  <h2 className="font-display text-xl sm:text-2xl font-extrabold text-[#10281B] dark:text-[#EDF5F0]">
+                    Taman Belajar Ceria PAUD bersama Guru Virtual Kak Alma
+                  </h2>
+                  <p className="text-xs sm:text-sm text-[#3B5246] dark:text-[#CBE0D6] max-w-2xl">
+                    Belajar huruf A–Z &amp; menebalkan huruf, angka 1–20, suku kata ba–bi–bu–be–bo, 6 game edukasi, mewarnai gambar, cerita anak bersuara, koleksi piala bintang, hingga dashboard orang tua!
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => handleOpenPaud('huruf')}
+                  className="inline-flex min-h-[50px] shrink-0 items-center justify-center gap-2 rounded-2xl bg-[#087C3B] px-6 py-3 text-sm font-extrabold text-white shadow-md transition-transform hover:scale-[1.03] hover:bg-[#06612D]"
+                >
+                  <Sparkles className="h-5 w-5 text-[#FFC51B]" aria-hidden="true" />
+                  <span>Mulai Belajar 3–6 Tahun</span>
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5">
+                {[
+                  { id: 'huruf' as const, emoji: '🔤', label: 'Huruf A–Z', sub: 'Tebalkan & suara' },
+                  { id: 'angka' as const, emoji: '🔢', label: 'Angka 1–20', sub: 'Hitung & tambah' },
+                  { id: 'membaca' as const, emoji: '📖', label: 'Membaca', sub: 'ba-bi-bu-be-bo' },
+                  { id: 'game' as const, emoji: '🎮', label: 'Game Edukasi', sub: '6 mini game' },
+                  { id: 'kreativitas' as const, emoji: '🎨', label: 'Mewarnai', sub: 'Gambar & bentuk' },
+                  { id: 'cerita' as const, emoji: '📚', label: 'Cerita Anak', sub: 'Dongeng bersuara' },
+                  { id: 'orang-tua' as const, emoji: '📊', label: 'Orang Tua', sub: 'Pantau progres' },
+                ].map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => handleOpenPaud(item.id)}
+                    className="flex flex-col items-center justify-center gap-1 rounded-2xl border-2 border-white bg-white/90 px-3 py-3 text-center shadow-xs transition-transform hover:-translate-y-0.5 hover:border-[#087C3B] dark:border-[#244536] dark:bg-[#12261E]"
+                  >
+                    <span className="text-2xl leading-none" aria-hidden="true">
+                      {item.emoji}
+                    </span>
+                    <span className="font-display text-xs font-extrabold text-[#10281B] dark:text-[#EDF5F0]">
+                      {item.label}
+                    </span>
+                    <span className="text-[10px] font-semibold text-[#4A5D54] dark:text-[#A2BCB0]">
+                      {item.sub}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </section>
+
             <HomepageShowcaseStage
               books={books}
               featuredBook={dailyFeaturedBook}
@@ -1063,9 +1133,16 @@ export function PublicLanding({
       )}
 
       {/* ================================================================ */}
-      {/* DEDICATED SUB-PAGES (BUKU, PETUALANGAN, VIDEO, KELUARGA, PRESTASI, TELAGA) */}
+      {/* DEDICATED SUB-PAGES (PAUD 3-6 TH, BUKU, PETUALANGAN, VIDEO, KELUARGA, PRESTASI, TELAGA) */}
       {/* ================================================================ */}
-      {activePage !== 'beranda' && (
+      {activePage === 'belajar-paud' && (
+        <EarlyLearningHub
+          initialSection={paudInitialSection}
+          onBackHome={() => onChangePage('beranda')}
+        />
+      )}
+
+      {activePage !== 'beranda' && activePage !== 'belajar-paud' && (
         <div className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-10">
           {(activePage === 'jelajahi-buku' || activePage === 'telaga-katalog') && (
             <div className="space-y-10">
@@ -1528,6 +1605,14 @@ export function PublicLanding({
           </div>
 
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-bold text-[#E6F9EE]">
+            <button
+              type="button"
+              onClick={() => handleOpenPaud('huruf')}
+              className="inline-flex items-center gap-1.5 hover:text-[#FFC51B]"
+            >
+              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+              Belajar 3–6 Tahun
+            </button>
             <button
               type="button"
               onClick={() => onChangePage('keluarga', 'tentang-kami')}

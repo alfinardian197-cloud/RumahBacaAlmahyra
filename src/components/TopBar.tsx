@@ -9,6 +9,7 @@ import {
   Menu,
   Moon,
   PlayCircle,
+  Smile,
   Sun,
   Trophy,
   Users,
@@ -29,6 +30,7 @@ export type PublicRoleMode = 'petualang' | 'telaga';
 
 export type PublicPageId =
   | 'beranda'
+  | 'belajar-paud'
   | 'jelajahi-buku'
   | 'petualangan'
   | 'video-edukasi'
@@ -60,6 +62,7 @@ const PETUALANG_MENU: Array<{
   iconColor: string;
 }> = [
   { id: 'beranda', label: 'Beranda', icon: Home, iconColor: 'text-[#087C3B]' },
+  { id: 'belajar-paud', label: 'Belajar 3–6 Th', icon: Smile, iconColor: 'text-[#EC4899]' },
   { id: 'jelajahi-buku', label: 'Jelajahi Buku', icon: BookOpen, iconColor: 'text-[#08A9EF]' },
   { id: 'petualangan', label: 'Petualangan', icon: Compass, iconColor: 'text-[#F58220]' },
   { id: 'video-edukasi', label: 'Video Edukasi', icon: PlayCircle, iconColor: 'text-[#DC2626]' },
@@ -99,7 +102,7 @@ export function TopBar({
 
   return (
     <header className="sticky top-0 z-40 border-b border-[#E7E3D4] bg-white/95 backdrop-blur-md shadow-xs dark:border-[#203D30] dark:bg-[#0E1E17]/95">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-3 sm:px-5 lg:px-6">
         {/* Brand Logo & Tagline */}
         <button
           type="button"
@@ -111,7 +114,7 @@ export function TopBar({
             }
             setMobileMenuOpen(false);
           }}
-          className="flex items-center gap-2.5 text-left whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2"
+          className="flex items-center gap-2 text-left whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2"
         >
           <ResilientImage
             src={config.logoUrl}
@@ -119,13 +122,13 @@ export function TopBar({
             alt={config.appName}
             loading="eager"
             fetchPriority="high"
-            className="h-11 w-11 object-contain shrink-0 drop-shadow-xs"
+            className="h-10 w-10 object-contain shrink-0 drop-shadow-xs"
           />
           <div className="leading-tight">
-            <span className="block font-display text-base sm:text-lg font-extrabold tracking-tight text-[#087C3B] dark:text-[#6EE7B7]">
+            <span className="block font-display text-sm sm:text-base font-extrabold tracking-tight text-[#087C3B] dark:text-[#6EE7B7]">
               {config.appName}
             </span>
-            <span className="hidden sm:block text-[10px] font-bold text-[#4A5D54] dark:text-[#A2BCB0]">
+            <span className="hidden 2xl:block text-[10px] font-bold text-[#4A5D54] dark:text-[#A2BCB0]">
               Baca, Berkarya, Bertualang, Raih Prestasi!
             </span>
           </div>
@@ -134,7 +137,7 @@ export function TopBar({
         {/* Center Desktop Navigation */}
         {!session ? (
           <nav
-            className="hidden xl:flex items-center gap-1"
+            className="hidden xl:flex items-center gap-0.5 min-w-0"
             aria-label="Navigasi utama Rumah Baca Almahyra"
           >
             {publicMenu.map((item) => {
@@ -146,7 +149,7 @@ export function TopBar({
                   type="button"
                   onClick={() => onSelectPublicPage(item.id)}
                   aria-current={isActive ? 'page' : undefined}
-                  className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-extrabold transition-all whitespace-nowrap shrink-0 ${
+                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 text-[11px] font-extrabold transition-all whitespace-nowrap shrink-0 ${
                     isActive
                       ? 'bg-[#087C3B] text-white shadow-sm'
                       : 'text-[#1F3A2C] hover:bg-[#FFF8E8] hover:text-[#087C3B] dark:text-[#CBE0D6] dark:hover:bg-[#152B22]'
@@ -188,7 +191,7 @@ export function TopBar({
         )}
 
         {/* Right Controls: Role Mode Pill (Guest), Theme Toggle, Masuk/Keluar, Mobile Drawer */}
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 shrink-0">
           {!session && (
             <div
               role="group"
@@ -199,7 +202,7 @@ export function TopBar({
                 type="button"
                 onClick={() => onChangeAudienceMode('petualang')}
                 aria-pressed={audienceMode === 'petualang'}
-                className={`rounded-full px-3 py-1 text-[11px] font-extrabold transition-colors whitespace-nowrap ${
+                className={`rounded-full px-2.5 py-1 text-[11px] font-extrabold transition-colors whitespace-nowrap ${
                   audienceMode === 'petualang'
                     ? 'bg-[#087C3B] text-white shadow-xs'
                     : 'text-[#4A5D54] hover:text-[#10281B] dark:text-[#A2BCB0]'
@@ -211,7 +214,7 @@ export function TopBar({
                 type="button"
                 onClick={() => onChangeAudienceMode('telaga')}
                 aria-pressed={audienceMode === 'telaga'}
-                className={`rounded-full px-3 py-1 text-[11px] font-extrabold transition-colors whitespace-nowrap ${
+                className={`rounded-full px-2.5 py-1 text-[11px] font-extrabold transition-colors whitespace-nowrap ${
                   audienceMode === 'telaga'
                     ? 'bg-[#F58220] text-white shadow-xs'
                     : 'text-[#4A5D54] hover:text-[#10281B] dark:text-[#A2BCB0]'
@@ -228,7 +231,7 @@ export function TopBar({
             aria-label={theme === 'dark' ? 'Beralih ke tampilan siang' : 'Beralih ke tampilan malam'}
             aria-pressed={theme === 'dark'}
             title={theme === 'dark' ? 'Mode Malam Aktif' : 'Mode Siang Aktif'}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#DCE4DF] bg-white text-[#3B5246] transition-colors hover:bg-[#FFF8E8] dark:border-[#244536] dark:bg-[#12261E] dark:text-[#DCECE4] shrink-0"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[#DCE4DF] bg-white text-[#3B5246] transition-colors hover:bg-[#FFF8E8] dark:border-[#244536] dark:bg-[#12261E] dark:text-[#DCECE4] shrink-0"
           >
             {theme === 'dark' ? (
               <Sun className="h-4 w-4 text-amber-400" aria-hidden="true" />
@@ -241,7 +244,7 @@ export function TopBar({
             <button
               type="button"
               onClick={onLogout}
-              className="hidden sm:inline-flex h-10 items-center gap-1.5 rounded-full border border-[#DCE4DF] bg-white px-4 text-xs font-extrabold text-[#10281B] transition-colors hover:bg-[#FFF8E8] whitespace-nowrap shrink-0 dark:border-[#244536] dark:bg-[#12261E] dark:text-[#EDF5F0]"
+              className="hidden sm:inline-flex h-9 items-center gap-1.5 rounded-full border border-[#DCE4DF] bg-white px-3.5 text-xs font-extrabold text-[#10281B] transition-colors hover:bg-[#FFF8E8] whitespace-nowrap shrink-0 dark:border-[#244536] dark:bg-[#12261E] dark:text-[#EDF5F0]"
             >
               <LogOut className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>Keluar</span>
@@ -250,7 +253,7 @@ export function TopBar({
             <button
               type="button"
               onClick={onOpenLogin}
-              className="hidden sm:inline-flex h-10 items-center gap-1.5 rounded-full bg-[#087C3B] px-4 text-xs font-extrabold text-white shadow-sm transition-colors hover:bg-[#06612D] whitespace-nowrap shrink-0"
+              className="hidden sm:inline-flex h-9 items-center gap-1.5 rounded-full bg-[#087C3B] px-3.5 text-xs font-extrabold text-white shadow-sm transition-colors hover:bg-[#06612D] whitespace-nowrap shrink-0"
             >
               <LogIn className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>Masuk</span>

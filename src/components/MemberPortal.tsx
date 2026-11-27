@@ -40,13 +40,14 @@ import { BookCard } from './BookCard';
 import { Card3DPassport } from './Card3DPassport';
 import { CustomBookCoverSvg } from './CustomBookCoverSvg';
 import { DigitalCertificateModal } from './DigitalCertificateModal';
+import { EarlyLearningHub } from './earlyLearning/EarlyLearningHub';
 import { EducationalVideosSection } from './EducationalVideosSection';
 import { ResilientImage } from './ResilientImage';
 
 interface MemberPortalProps {
   db: AlmahyraDatabase;
   session: AuthSession;
-  activePage: 'passport' | 'catalog' | 'schedule';
+  activePage: 'passport' | 'paud' | 'catalog' | 'schedule';
   onReadBook: (book: Book) => void;
   onToggleFavorite: (book: Book) => void;
   onSubmitCreation: (payload: {
@@ -961,6 +962,8 @@ export function MemberPortal({
           </div>
         </div>
       )}
+
+      {activePage === 'paud' && <EarlyLearningHub />}
 
       <DigitalCertificateModal
         open={certOpen}
