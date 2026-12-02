@@ -58,7 +58,8 @@ export function ChildrenStoriesModule({
     if (!page) return;
     speakIndonesian(`${page.title}. ${page.text}`, {
       muted,
-      rate: 0.88,
+      mood: 'cerita',
+      rate: 0.94,
       onEnd: () => {
         if (continueAuto && idx < story.pages.length - 1) {
           setPageIdx(idx + 1);

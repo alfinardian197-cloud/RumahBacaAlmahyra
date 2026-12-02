@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { BookOpen, CheckCircle2, Layers, Puzzle, RotateCcw, Sparkles, Volume2 } from 'lucide-react';
 import {
   SIMPLE_SENTENCES,
@@ -9,12 +9,26 @@ import {
   blendSyllablesToWord,
   type EarlyLearningEvent,
 } from '../../utils/earlyLearning';
-import { pickRandomHint, pickRandomPraise } from '../../utils/earlyLearningAudio';
+import {
+  pickRandomHint,
+  pickRandomPraise,
+  speakIndonesianSequence,
+  speakIndonesianSyllable,
+  speakIndonesianWord,
+  stopIndonesianSpeech,
+  type SpeechSequenceStep,
+} from '../../utils/earlyLearningAudio';
+import { buildWordSpellingSteps } from '../../utils/indonesianPronunciation';
 
 interface ReadingModuleProps {
   masteredSyllables: string[];
   masteredWords: string[];
-  onSpeak: (text: string, mood?: 'sapa' | 'pujian' | 'petunjuk' | 'semangat') => void;
+  muted?: boolean;
+  onSpeak: (
+    text: string,
+    mood?: 'sapa' | 'pujian' | 'petunjuk' | 'semangat',
+    options?: { skipSpeech?: boolean },
+  ) => void;
   onRecordEvent: (event: EarlyLearningEvent) => void;
 }
 
@@ -23,6 +37,7 @@ type ReadingSubTab = 'sukukata' | 'gabung' | 'kalimat';
 export function ReadingModule({
   masteredSyllables,
   masteredWords,
+  muted = false,
   onSpeak,
   onRecordEvent,
 }: ReadingModuleProps) {
@@ -39,6 +54,14 @@ export function ReadingModule({
   // Simple sentence reader state
   const [sentenceIdx, setSentenceIdx] = useState(0);
   const [tappedWords, setTappedWords] = useState<number[]>([]);
+  const [spellMode, setSpellMode] = useState<'eja' | 'kata'>('eja');
+  const [speakingWordIdx, setSpeakingWordIdx] = useState<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      stopIndonesianSpeech();
+    };
+  }, []);
 
   const currentFamily = SYLLABLE_FAMILIES[familyIndex];
   const currentChallenge = SYLLABLE_WORDS[wordIdx % SYLLABLE_WORDS.length];
@@ -55,9 +78,25 @@ export function ReadingModule({
     return Array.from(set);
   })();
 
+  const speakFamilySyllables = (syllables: string[]) => {
+    onSpeak(syllables.join(', '), 'sapa', { skipSpeech: true });
+    speakIndonesianSequence(
+      syllables.map((s) => ({ text: s, kind: 'syllable' as const })),
+      {
+        muted,
+        pauseMs: 210,
+        onStepStart: (idx) => {
+          const target = syllables[idx];
+          if (target) setActiveSyllable(target);
+        },
+      },
+    );
+  };
+
   const handleTapSyllable = (syl: string) => {
     setActiveSyllable(syl);
-    onSpeak(syl, 'sapa');
+    onSpeak(`Suku kata "${syl}"`, 'sapa', { skipSpeech: true });
+    speakIndonesianSyllable(syl, { muted });
     if (!masteredSyllables.includes(syl)) {
       onRecordEvent({
         topic: 'membaca',
@@ -70,10 +109,11 @@ export function ReadingModule({
   };
 
   const handlePickBuilderSyllable = (syl: string) => {
-    onSpeak(syl, 'semangat');
     if (!pickedFirst) {
       setPickedFirst(syl);
       setWordSolved(false);
+      onSpeak(`Suku kata pertama: "${syl}"`, 'semangat', { skipSpeech: true });
+      speakIndonesianSyllable(syl, { muted });
       return;
     }
     if (!pickedSecond) {
@@ -81,9 +121,20 @@ export function ReadingModule({
       const { combined, matchedChallenge } = blendSyllablesToWord(pickedFirst, syl);
       if (combined === currentChallenge.word) {
         setWordSolved(true);
-        onSpeak(
-          `${pickRandomPraise(wordIdx)} ${pickedFirst} ditambah ${syl} menjadi ${currentChallenge.word}! ${currentChallenge.sentence}`,
-          'pujian',
+        const praiseText = `${pickRandomPraise(wordIdx)} ${pickedFirst} ditambah ${syl} menjadi ${currentChallenge.word}! ${currentChallenge.sentence}`;
+        onSpeak(praiseText, 'pujian', { skipSpeech: true });
+        speakIndonesianSequence(
+          [
+            { text: pickedFirst, kind: 'syllable' },
+            { text: syl, kind: 'syllable' },
+            {
+              text: currentChallenge.word,
+              kind: 'word',
+              hyphenatedSyllables: `${pickedFirst}-${syl}`,
+            },
+            { text: `${pickRandomPraise(wordIdx)} ${currentChallenge.sentence}`, kind: 'sentence' },
+          ],
+          { muted, pauseMs: 180 },
         );
         onRecordEvent({
           topic: 'membaca',
@@ -114,27 +165,44 @@ export function ReadingModule({
   };
 
   const handleResetBuilder = () => {
+    stopIndonesianSpeech();
     setPickedFirst('');
     setPickedSecond('');
     setWordSolved(false);
   };
 
   const handleNextWord = () => {
+    stopIndonesianSpeech();
     setWordIdx((i) => (i + 1) % SYLLABLE_WORDS.length);
     setPickedFirst('');
     setPickedSecond('');
     setWordSolved(false);
   };
 
-  const handleTapSentenceWord = (idx: number, word: string) => {
-    onSpeak(word, 'sapa');
+  const handleSpeakSentenceWords = (item = currentSentence) => {
+    onSpeak(item.sentence, 'sapa', { skipSpeech: true });
+    speakIndonesianSequence(
+      item.words.map((word, idx) => ({
+        text: word,
+        kind: 'word' as const,
+        hyphenatedSyllables: item.syllables[idx],
+      })),
+      {
+        muted,
+        pauseMs: 220,
+        onStepStart: (idx) => setSpeakingWordIdx(idx),
+        onEnd: () => setSpeakingWordIdx(null),
+      },
+    );
+  };
+
+  const handleTapSentenceWord = (idx: number, word: string, syllableBreakdown: string) => {
     const next = tappedWords.includes(idx) ? tappedWords : [...tappedWords, idx];
     setTappedWords(next);
-    if (next.length === currentSentence.words.length) {
-      onSpeak(
-        `Pintar sekali! Kalimatnya berbunyi: ${currentSentence.sentence}`,
-        'pujian',
-      );
+    setSpeakingWordIdx(idx);
+
+    const finishedSentence = next.length === currentSentence.words.length;
+    if (finishedSentence) {
       onRecordEvent({
         topic: 'membaca',
         label: `Membaca kalimat "${currentSentence.sentence}"`,
@@ -142,6 +210,58 @@ export function ReadingModule({
         stars: 2,
         masteredWord: currentSentence.words[1]?.toLowerCase(),
       });
+    }
+
+    if (spellMode === 'eja') {
+      const steps = buildWordSpellingSteps(word, syllableBreakdown);
+      const sequenceSteps: SpeechSequenceStep[] = steps.map((part, stepIdx) =>
+        stepIdx < steps.length - 1
+          ? { text: part, kind: 'syllable' }
+          : { text: part, kind: 'word', hyphenatedSyllables: syllableBreakdown },
+      );
+      if (finishedSentence) {
+        sequenceSteps.push({
+          text: `Pintar sekali! Kalimatnya berbunyi: ${currentSentence.sentence}`,
+          kind: 'sentence',
+        });
+      }
+      onSpeak(
+        finishedSentence
+          ? `Pintar sekali! Kalimatnya berbunyi: ${currentSentence.sentence}`
+          : `Ejaan suku kata: ${syllableBreakdown} → ${word}`,
+        finishedSentence ? 'pujian' : 'sapa',
+        { skipSpeech: true },
+      );
+      speakIndonesianSequence(sequenceSteps, {
+        muted,
+        pauseMs: 200,
+        onEnd: () => setSpeakingWordIdx(null),
+      });
+    } else {
+      onSpeak(
+        finishedSentence
+          ? `Pintar sekali! Kalimatnya berbunyi: ${currentSentence.sentence}`
+          : `${word} (${syllableBreakdown})`,
+        finishedSentence ? 'pujian' : 'sapa',
+        { skipSpeech: true },
+      );
+      if (finishedSentence) {
+        speakIndonesianSequence(
+          [
+            { text: word, kind: 'word', hyphenatedSyllables: syllableBreakdown },
+            {
+              text: `Pintar sekali! Kalimatnya berbunyi: ${currentSentence.sentence}`,
+              kind: 'sentence',
+            },
+          ],
+          { muted, pauseMs: 200, onEnd: () => setSpeakingWordIdx(null) },
+        );
+      } else {
+        speakIndonesianWord(word, syllableBreakdown, {
+          muted,
+          onEnd: () => setSpeakingWordIdx(null),
+        });
+      }
     }
   };
 
@@ -229,9 +349,7 @@ export function ReadingModule({
 
               <button
                 type="button"
-                onClick={() =>
-                  onSpeak(currentFamily.syllables.join(', '), 'sapa')
-                }
+                onClick={() => speakFamilySyllables(currentFamily.syllables)}
                 className="inline-flex min-h-[48px] items-center gap-2 rounded-2xl bg-[#087C3B] px-5 py-2.5 text-sm font-extrabold text-white shadow-sm hover:bg-[#06612D]"
               >
                 <Volume2 className="h-5 w-5" aria-hidden="true" />
@@ -286,7 +404,7 @@ export function ReadingModule({
                   onClick={() => {
                     setFamilyIndex(idx);
                     setActiveSyllable(fam.syllables[0]);
-                    onSpeak(fam.syllables.join(', '), 'sapa');
+                    speakFamilySyllables(fam.syllables);
                   }}
                   aria-pressed={idx === familyIndex}
                   className={`min-h-[54px] rounded-2xl border-2 px-3 py-2 text-center font-display text-sm font-extrabold transition-transform hover:scale-[1.03] ${
@@ -328,16 +446,29 @@ export function ReadingModule({
               </span>
               <button
                 type="button"
-                onClick={() =>
+                onClick={() => {
                   onSpeak(
-                    `Kata ${currentChallenge.word}. ${currentChallenge.parts[0]}, ${currentChallenge.parts[1]}.`,
+                    `Kata ${currentChallenge.word}: ${currentChallenge.parts[0]} - ${currentChallenge.parts[1]}.`,
                     'semangat',
-                  )
-                }
+                    { skipSpeech: true },
+                  );
+                  speakIndonesianSequence(
+                    [
+                      { text: currentChallenge.parts[0], kind: 'syllable' },
+                      { text: currentChallenge.parts[1], kind: 'syllable' },
+                      {
+                        text: currentChallenge.word,
+                        kind: 'word',
+                        hyphenatedSyllables: `${currentChallenge.parts[0]}-${currentChallenge.parts[1]}`,
+                      },
+                    ],
+                    { muted, pauseMs: 210 },
+                  );
+                }}
                 className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-white px-4 py-1.5 text-xs font-extrabold text-[#087C3B] shadow-xs hover:bg-[#DCFCE7]"
               >
                 <Volume2 className="h-4 w-4" aria-hidden="true" />
-                <span>Dengar Kata Target ({currentChallenge.parts[0]} - {currentChallenge.parts[1]})</span>
+                <span>Dengar Ejaan ({currentChallenge.parts[0]} - {currentChallenge.parts[1]} = {currentChallenge.word})</span>
               </button>
             </div>
 
@@ -414,14 +545,47 @@ export function ReadingModule({
                 </h3>
               </div>
 
-              <button
-                type="button"
-                onClick={() => onSpeak(currentSentence.sentence, 'sapa')}
-                className="inline-flex min-h-[48px] items-center gap-2 rounded-2xl bg-[#08A9EF] px-5 py-2.5 text-sm font-extrabold text-white shadow-sm hover:bg-[#0284C7]"
-              >
-                <Volume2 className="h-5 w-5" aria-hidden="true" />
-                <span>Bacakan Kalimat</span>
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <div
+                  className="inline-flex rounded-2xl border border-[#BAE6FD] bg-white p-1 dark:border-[#1E5673] dark:bg-[#12261E]"
+                  role="group"
+                  aria-label="Pilih mode baca kalimat"
+                >
+                  <button
+                    type="button"
+                    onClick={() => setSpellMode('eja')}
+                    aria-pressed={spellMode === 'eja'}
+                    className={`rounded-xl px-3 py-1.5 text-xs font-extrabold transition-colors ${
+                      spellMode === 'eja'
+                        ? 'bg-[#087C3B] text-white'
+                        : 'text-[#3B5246] hover:bg-[#F0FDF4] dark:text-[#A2BCB0]'
+                    }`}
+                  >
+                    Eja Suku Kata
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSpellMode('kata')}
+                    aria-pressed={spellMode === 'kata'}
+                    className={`rounded-xl px-3 py-1.5 text-xs font-extrabold transition-colors ${
+                      spellMode === 'kata'
+                        ? 'bg-[#087C3B] text-white'
+                        : 'text-[#3B5246] hover:bg-[#F0FDF4] dark:text-[#A2BCB0]'
+                    }`}
+                  >
+                    Baca Kata
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => handleSpeakSentenceWords(currentSentence)}
+                  className="inline-flex min-h-[48px] items-center gap-2 rounded-2xl bg-[#08A9EF] px-5 py-2.5 text-sm font-extrabold text-white shadow-sm hover:bg-[#0284C7]"
+                >
+                  <Volume2 className="h-5 w-5" aria-hidden="true" />
+                  <span>Bacakan Kalimat</span>
+                </button>
+              </div>
             </div>
 
             <div className="flex flex-col items-center gap-5 rounded-3xl bg-white p-6 text-center shadow-xs dark:bg-[#12261E]">
@@ -432,15 +596,20 @@ export function ReadingModule({
               <div className="flex flex-wrap items-center justify-center gap-3">
                 {currentSentence.words.map((word, idx) => {
                   const isRead = tappedWords.includes(idx);
+                  const isSpeakingNow = speakingWordIdx === idx;
                   return (
                     <button
                       key={`${currentSentence.id}-${idx}`}
                       type="button"
-                      onClick={() => handleTapSentenceWord(idx, word)}
+                      onClick={() =>
+                        handleTapSentenceWord(idx, word, currentSentence.syllables[idx])
+                      }
                       className={`flex flex-col items-center rounded-2xl border-2 px-5 py-3 transition-transform hover:scale-105 ${
-                        isRead
-                          ? 'border-[#087C3B] bg-[#DCFCE7] text-[#087C3B]'
-                          : 'border-[#DCE8DF] bg-[#FFFDF6] text-[#10281B] hover:border-[#08A9EF] dark:border-[#244536] dark:bg-[#152B22] dark:text-[#EDF5F0]'
+                        isSpeakingNow
+                          ? 'scale-105 border-[#F58220] bg-[#FFF7ED] text-[#C2410C] ring-4 ring-[#FED7AA]'
+                          : isRead
+                            ? 'border-[#087C3B] bg-[#DCFCE7] text-[#087C3B]'
+                            : 'border-[#DCE8DF] bg-[#FFFDF6] text-[#10281B] hover:border-[#08A9EF] dark:border-[#244536] dark:bg-[#152B22] dark:text-[#EDF5F0]'
                       }`}
                     >
                       <span className="font-display text-3xl sm:text-4xl font-extrabold">
@@ -471,7 +640,7 @@ export function ReadingModule({
                   onClick={() => {
                     setSentenceIdx(idx);
                     setTappedWords([]);
-                    onSpeak(item.sentence, 'sapa');
+                    handleSpeakSentenceWords(item);
                   }}
                   className={`min-h-[42px] rounded-xl px-3.5 py-2 text-xs font-extrabold transition-colors ${
                     idx === sentenceIdx

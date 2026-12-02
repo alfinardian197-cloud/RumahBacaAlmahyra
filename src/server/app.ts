@@ -19,6 +19,11 @@ import {
   recordBookReadingAction,
   sanitizeDatabaseForClient,
 } from '../utils/almahyra';
+import {
+  sanitizeAlmaTtsKind,
+  sanitizeAlmaTtsMood,
+  synthesizeAlmaVoiceWav,
+} from './almaVoiceTts';
 
 const SEED_DATA_DIR = path.join(process.cwd(), 'data');
 const SEED_DB_FILE = path.join(SEED_DATA_DIR, 'almahyra-db.json');
@@ -208,6 +213,33 @@ export function createApiApp(): Express {
       runtime: IS_VERCEL ? 'vercel-serverless' : 'node-server',
       storage: getStorageMode(),
     });
+  });
+
+  // Server-side Gemini 3.8 Flash TTS (Voice Design styled after 4-year-old Alma)
+  app.post('/api/tts', async (req, res) => {
+    try {
+      const body = req.body ?? {};
+      const result = await synthesizeAlmaVoiceWav({
+        text: String(body.text ?? ''),
+        kind: sanitizeAlmaTtsKind(body.kind),
+        mood: sanitizeAlmaTtsMood(body.mood),
+        hyphenatedSyllables:
+          typeof body.hyphenatedSyllables === 'string' ? body.hyphenatedSyllables : undefined,
+      });
+
+      if (!result.ok) {
+        res.status(result.status).json({ error: result.error });
+        return;
+      }
+
+      res.setHeader('Content-Type', 'audio/wav');
+      res.setHeader('Cache-Control', 'public, max-age=86400');
+      res.setHeader('X-Alma-Tts-Cache', result.cached ? 'HIT' : 'MISS');
+      res.send(result.wavBuffer);
+    } catch (error) {
+      console.error('POST /api/tts error:', error);
+      res.status(500).json({ error: 'Terjadi kesalahan saat memproses suara AI.' });
+    }
   });
 
   app.get('/api/db', async (req, res) => {

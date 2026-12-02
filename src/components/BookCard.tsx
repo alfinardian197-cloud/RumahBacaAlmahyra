@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { BookOpen, Clock, Heart, Sparkles, Square, Star, Volume2 } from 'lucide-react';
 import type { Book, LandingConfig, ReadingProgress } from '../types/almahyra';
+import { speakIndonesian, stopIndonesianSpeech } from '../utils/earlyLearningAudio';
 import { CustomBookCoverSvg } from './CustomBookCoverSvg';
 import { ResilientImage } from './ResilientImage';
 
@@ -29,29 +30,25 @@ export function BookCard({
 
   useEffect(() => {
     return () => {
-      if (speakingSummary && typeof window !== 'undefined' && 'speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
+      if (speakingSummary) {
+        stopIndonesianSpeech();
       }
     };
   }, [speakingSummary]);
 
   const handleToggleReadSummary = () => {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    if (typeof window === 'undefined') return;
     if (speakingSummary) {
-      window.speechSynthesis.cancel();
+      stopIndonesianSpeech();
       setSpeakingSummary(false);
       return;
     }
-    window.speechSynthesis.cancel();
-    const utter = new SpeechSynthesisUtterance(
-      `${book.judul}. Ditulis oleh ${book.penulis}. ${book.deskripsi}`,
-    );
-    utter.lang = 'id-ID';
-    utter.rate = 0.94;
-    utter.onend = () => setSpeakingSummary(false);
-    utter.onerror = () => setSpeakingSummary(false);
     setSpeakingSummary(true);
-    window.speechSynthesis.speak(utter);
+    speakIndonesian(`${book.judul}. Ditulis oleh ${book.penulis}. ${book.deskripsi}`, {
+      mood: 'cerita',
+      rate: 0.96,
+      onEnd: () => setSpeakingSummary(false),
+    });
   };
 
   const hasCoverImage = Boolean(book.coverUrl?.trim());

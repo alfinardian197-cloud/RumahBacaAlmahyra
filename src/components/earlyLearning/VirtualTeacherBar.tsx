@@ -1,4 +1,4 @@
-import { HelpCircle, Star, Volume2, VolumeX } from 'lucide-react';
+import { HelpCircle, Mic, Sparkles, Star, Volume2, VolumeX } from 'lucide-react';
 import { DEFAULT_LOGO_URL } from '../../data/defaultDb';
 import { ResilientImage } from '../ResilientImage';
 
@@ -12,6 +12,8 @@ interface VirtualTeacherBarProps {
   muted: boolean;
   onToggleMute: () => void;
   onRepeatSpeech: () => void;
+  onPlayAlmaGreeting?: () => void;
+  onOpenVoiceStudio?: () => void;
   onAskHint: () => void;
 }
 
@@ -49,6 +51,8 @@ export function VirtualTeacherBar({
   muted,
   onToggleMute,
   onRepeatSpeech,
+  onPlayAlmaGreeting,
+  onOpenVoiceStudio,
   onAskHint,
 }: VirtualTeacherBarProps) {
   const style = MOOD_META[mood];
@@ -114,6 +118,28 @@ export function VirtualTeacherBar({
             <Volume2 className="h-4 w-4" aria-hidden="true" />
             <span>Dengar Suara</span>
           </button>
+
+          {onPlayAlmaGreeting && (
+            <button
+              type="button"
+              onClick={onPlayAlmaGreeting}
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border-2 border-[#F58220] bg-[#FFF7ED] px-3.5 py-2 text-xs sm:text-sm font-extrabold text-[#C2410C] shadow-xs transition-transform hover:scale-[1.02] hover:bg-[#FFEDD5] whitespace-nowrap dark:border-[#9A3412] dark:bg-[#241810] dark:text-[#FDBA74]"
+            >
+              <Sparkles className="h-4 w-4" aria-hidden="true" />
+              <span>Sapaan Alma</span>
+            </button>
+          )}
+
+          {onOpenVoiceStudio && (
+            <button
+              type="button"
+              onClick={onOpenVoiceStudio}
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border-2 border-[#10B981] bg-white px-3.5 py-2 text-xs sm:text-sm font-extrabold text-[#047857] shadow-xs transition-colors hover:bg-[#ECFDF5] whitespace-nowrap dark:border-[#047857] dark:bg-[#12261E] dark:text-[#6EE7B7]"
+            >
+              <Mic className="h-4 w-4" aria-hidden="true" />
+              <span>Studio Suara Alma</span>
+            </button>
+          )}
 
           <button
             type="button"

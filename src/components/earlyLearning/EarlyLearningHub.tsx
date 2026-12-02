@@ -22,6 +22,7 @@ import {
   type EarlyLearningTopicId,
 } from '../../utils/earlyLearning';
 import {
+  playAlmaRealGreeting,
   playHintSound,
   playStarFanfare,
   playSuccessSound,
@@ -30,6 +31,7 @@ import {
   stopIndonesianSpeech,
 } from '../../utils/earlyLearningAudio';
 import { AlphabetModule } from './AlphabetModule';
+import { AlmaVoiceStudioModal } from './AlmaVoiceStudioModal';
 import { ChildrenStoriesModule } from './ChildrenStoriesModule';
 import { CreativityModule } from './CreativityModule';
 import { MiniGamesModule } from './MiniGamesModule';
@@ -154,6 +156,7 @@ export function EarlyLearningHub({
   );
   const [teacherMood, setTeacherMood] = useState<TeacherMood>('sapa');
   const [celebrationToast, setCelebrationToast] = useState<string | null>(null);
+  const [voiceStudioOpen, setVoiceStudioOpen] = useState(false);
 
   useEffect(() => {
     setActiveSection(initialSection);
@@ -166,7 +169,7 @@ export function EarlyLearningHub({
   }, []);
 
   const handleSpeak = useCallback(
-    (text: string, mood: TeacherMood = 'sapa') => {
+    (text: string, mood: TeacherMood = 'sapa', options?: { skipSpeech?: boolean }) => {
       setTeacherMessage(text);
       setTeacherMood(mood);
       if (mood === 'pujian') {
@@ -176,7 +179,9 @@ export function EarlyLearningHub({
       } else {
         playTapSound(muted);
       }
-      speakIndonesian(text, { muted });
+      if (!options?.skipSpeech) {
+        speakIndonesian(text, { muted, mood });
+      }
     },
     [muted],
   );
@@ -270,7 +275,13 @@ export function EarlyLearningHub({
             return !m;
           });
         }}
-        onRepeatSpeech={() => speakIndonesian(teacherMessage, { muted: false })}
+        onRepeatSpeech={() => speakIndonesian(teacherMessage, { muted: false, mood: teacherMood })}
+        onPlayAlmaGreeting={() => {
+          setTeacherMessage('Halo, namaku Alma! Aku umur 4 tahun, ayo belajar sambil bermain bersama!');
+          setTeacherMood('sapa');
+          playAlmaRealGreeting(false);
+        }}
+        onOpenVoiceStudio={() => setVoiceStudioOpen(true)}
         onAskHint={() => handleSpeak(activeMeta.hintSpeech, 'petunjuk')}
       />
 
@@ -347,6 +358,7 @@ export function EarlyLearningHub({
           <ReadingModule
             masteredSyllables={progress.masteredSyllables}
             masteredWords={progress.masteredWords}
+            muted={muted}
             onSpeak={handleSpeak}
             onRecordEvent={handleRecordEvent}
           />
@@ -400,6 +412,11 @@ export function EarlyLearningHub({
           />
         )}
       </div>
+
+      <AlmaVoiceStudioModal
+        open={voiceStudioOpen}
+        onClose={() => setVoiceStudioOpen(false)}
+      />
     </section>
   );
 }

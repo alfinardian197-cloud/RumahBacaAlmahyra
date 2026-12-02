@@ -23,6 +23,33 @@ import {
   recordEarlyLearningEvent,
   swapPuzzleTiles,
 } from './earlyLearning';
+import {
+  buildWordSpellingSteps,
+  formatIndonesianLetterForSpeech,
+  formatIndonesianSyllableForSpeech,
+  formatIndonesianWordForSpeech,
+  normalizeTextForIndonesianSpeech,
+  selectBestIndonesianVoice,
+} from './indonesianPronunciation';
+import {
+  ALMA_CHILD_VOCAL_PITCH_SCALE,
+  ALMA_TTS_LANGUAGE_CODE,
+  ALMA_TTS_MODEL,
+  buildAlmaTtsStylePrompt,
+  getTtsCacheKey,
+  patchStreamingWavHeader,
+  prepareAlmaTtsInput,
+  sanitizeAlmaTtsKind,
+  sanitizeAlmaTtsMood,
+} from '../server/almaVoiceTts';
+import {
+  ALMA_BUILTIN_CLIPS,
+  buildAlmaVoiceStudioCatalog,
+  clampAlmaVoiceTempo,
+  DEFAULT_ALMA_VOICE_SETTINGS,
+  extractAlmaVoiceSlotCandidates,
+  resolveBuiltInAlmaClipUrl,
+} from './almaVoiceBank';
 
 test('Early learning dataset covers complete A-Z, 1-20, ba-bi-bu-be-bo syllables, colors, shapes, puzzles, and 3 story genres', () => {
   assert.equal(ALPHABET_ITEMS.length, 26);
@@ -129,3 +156,174 @@ test('Simple math generator, syllable blender, and 2x2 puzzle solver work determ
   const solved = swapPuzzleTiles(step1, 2, 3);
   assert.equal(isPuzzleSolved(solved), true);
 });
+
+test('Indonesian EYD pronunciation formats letters A-Z, all syllables, and reading prompts without English letter spelling', () => {
+  // Official EYD letter names
+  assert.equal(formatIndonesianLetterForSpeech('A', 'id'), 'aa');
+  assert.equal(formatIndonesianLetterForSpeech('B', 'id'), 'bé');
+  assert.equal(formatIndonesianLetterForSpeech('C', 'id'), 'cé');
+  assert.equal(formatIndonesianLetterForSpeech('Q', 'id'), 'ki');
+  assert.equal(formatIndonesianLetterForSpeech('W', 'id'), 'wé');
+  assert.equal(formatIndonesianLetterForSpeech('Y', 'id'), 'yé');
+  assert.equal(formatIndonesianLetterForSpeech('Z', 'id'), 'zét');
+
+  // Syllables in Indonesian voice mode avoid 2-letter acronyms and English loanwords (be/me/do/to/go/co)
+  assert.equal(formatIndonesianSyllableForSpeech('ba', 'id'), 'baa');
+  assert.equal(formatIndonesianSyllableForSpeech('bi', 'id'), 'bii');
+  assert.equal(formatIndonesianSyllableForSpeech('bu', 'id'), 'buu');
+  assert.equal(formatIndonesianSyllableForSpeech('be', 'id'), 'bé');
+  assert.equal(formatIndonesianSyllableForSpeech('bo', 'id'), 'bó');
+  assert.equal(formatIndonesianSyllableForSpeech('ca', 'id'), 'caa');
+  assert.equal(formatIndonesianSyllableForSpeech('co', 'id'), 'có');
+  assert.equal(formatIndonesianSyllableForSpeech('do', 'id'), 'dó');
+  assert.equal(formatIndonesianSyllableForSpeech('me', 'id'), 'mé');
+
+  // Fallback phonetic mode for English-only browser voices still sounds Indonesian (c -> ch, i -> ee, u -> oo)
+  assert.equal(formatIndonesianSyllableForSpeech('ca', 'fallback'), 'chah');
+  assert.equal(formatIndonesianSyllableForSpeech('ci', 'fallback'), 'chee');
+  assert.equal(formatIndonesianSyllableForSpeech('be', 'fallback'), 'beh');
+  assert.equal(formatIndonesianSyllableForSpeech('gi', 'fallback'), 'ghee');
+  assert.equal(formatIndonesianWordForSpeech('baca', 'ba-ca', 'fallback'), 'bah-chah');
+  assert.equal(formatIndonesianWordForSpeech('bola', 'bo-la', 'id'), 'bola');
+
+  // Instructional reading texts & alphabet cues normalize cleanly without breaking Indonesian prepositions
+  assert.equal(
+    normalizeTextForIndonesianSpeech('Ayo belajar membaca suku kata ba, bi, bu, be, bo lalu merakitnya!', 'id'),
+    'Ayo belajar membaca suku kata baa, bii, buu, bé, bó lalu merakitnya!',
+  );
+  assert.equal(
+    normalizeTextForIndonesianSpeech('C, untuk Ceri mungil berpasangan', 'id'),
+    'cé, untuk Ceri mungil berpasangan',
+  );
+  assert.equal(
+    normalizeTextForIndonesianSpeech('Hebat! ba ditambah ju menjadi baju!', 'id'),
+    'Hebat! baa ditambah juu menjadi baju!',
+  );
+  assert.equal(
+    normalizeTextForIndonesianSpeech('Budi main bola di taman.', 'id'),
+    'Budi main bola di taman.',
+  );
+
+  // Word spelling steps for PAUD syllable-by-syllable reading
+  assert.deepEqual(buildWordSpellingSteps('bola', 'bo-la'), ['bo', 'la', 'bola']);
+  assert.deepEqual(buildWordSpellingSteps('Ini', 'I-ni'), ['I', 'ni', 'Ini']);
+  assert.deepEqual(buildWordSpellingSteps('berenang', 'be-re-nang'), ['be', 're', 'nang', 'berenang']);
+
+  // Voice selector prioritizes Indonesian (id-ID) over English and falls back to Malay only if no id voice exists
+  const bestId = selectBestIndonesianVoice([
+    { name: 'Google US English', lang: 'en-US' },
+    { name: 'Microsoft Yasmin', lang: 'ms-MY' },
+    { name: 'Google Bahasa Indonesia', lang: 'id-ID' },
+  ]);
+  assert.equal(bestId?.lang, 'id-ID');
+
+  const fallbackMs = selectBestIndonesianVoice([
+    { name: 'Google US English', lang: 'en-US' },
+    { name: 'Microsoft Yasmin', lang: 'ms-MY' },
+  ]);
+  assert.equal(fallbackMs?.lang, 'ms-MY');
+
+  const noId = selectBestIndonesianVoice([{ name: 'Google US English', lang: 'en-US' }]);
+  assert.equal(noId, null);
+});
+
+test('Alma AI child voice TTS prepares natural Indonesian EYD syllables, uses id-ID + child vocal-tract scale, repairs streaming WAV headers, validates input length, and hashes cache keys', () => {
+  assert.equal(ALMA_TTS_MODEL, 'gemini-3.8-flash-lite-tts');
+  assert.equal(ALMA_TTS_LANGUAGE_CODE, 'id-ID');
+  assert.equal(ALMA_CHILD_VOCAL_PITCH_SCALE, 1.18);
+
+  // Streaming ffmpeg WAV headers (0xFFFFFFFF sizes) are repaired cleanly for all browsers
+  const mockWav = Buffer.alloc(64);
+  mockWav.write('RIFF', 0, 'ascii');
+  mockWav.writeUInt32LE(0xffffffff, 4);
+  mockWav.write('WAVE', 8, 'ascii');
+  mockWav.write('fmt ', 12, 'ascii');
+  mockWav.writeUInt32LE(16, 16);
+  mockWav.write('data', 36, 'ascii');
+  mockWav.writeUInt32LE(0xffffffff, 40);
+  const patched = patchStreamingWavHeader(mockWav);
+  assert.equal(patched.readUInt32LE(4), 56);
+  assert.equal(patched.readUInt32LE(40), 20);
+  assert.equal(sanitizeAlmaTtsKind('syllable'), 'syllable');
+  assert.equal(sanitizeAlmaTtsKind('invalid'), 'sentence');
+  assert.equal(sanitizeAlmaTtsMood('pujian'), 'pujian');
+  assert.equal(sanitizeAlmaTtsMood('unknown'), 'sapa');
+
+  const style = buildAlmaTtsStylePrompt('pujian', 'syllable');
+  assert.ok(style.includes('4-year-old Indonesian preschool little girl'));
+  assert.ok(style.includes('Alma'));
+  assert.ok(style.includes('Bahasa Indonesia'));
+  assert.ok(style.includes('open syllable'));
+
+  const sylBe = prepareAlmaTtsInput('be', 'syllable');
+  assert.equal(sylBe.ok, true);
+  if (sylBe.ok) {
+    assert.equal(sylBe.text, 'bé');
+  }
+
+  const sylBa = prepareAlmaTtsInput('ba', 'syllable');
+  assert.equal(sylBa.ok, true);
+  if (sylBa.ok) {
+    assert.equal(sylBa.text, 'ba');
+  }
+
+  const sentRes = prepareAlmaTtsInput('Ayo belajar suku kata ba, bi, bu, be, bo!', 'sentence');
+  assert.equal(sentRes.ok, true);
+  if (sentRes.ok) {
+    assert.equal(sentRes.text, 'Ayo belajar suku kata ba, bi, bu, bé, bo!');
+  }
+
+  const emptyRes = prepareAlmaTtsInput('   ', 'sentence');
+  assert.equal(emptyRes.ok, false);
+
+  const tooLongRes = prepareAlmaTtsInput('a'.repeat(905), 'sentence');
+  assert.equal(tooLongRes.ok, false);
+
+  const k1 = getTtsCacheKey('ba', 'sapa', 'syllable');
+  const k2 = getTtsCacheKey('ba', 'sapa', 'syllable');
+  const k3 = getTtsCacheKey('ba', 'pujian', 'syllable');
+  assert.equal(k1, k2);
+  assert.notEqual(k1, k3);
+});
+
+test('Real Alma voice bank exposes 5 pre-mastered solo clips, defaults to active Alma-adapted AI voice with clarity & 1.0x tempo, and avoids hijacking full sentences', () => {
+  assert.equal(DEFAULT_ALMA_VOICE_SETTINGS.useAdaptedAiVoice, true);
+  assert.equal(DEFAULT_ALMA_VOICE_SETTINGS.clarityBoost, true);
+  assert.equal(DEFAULT_ALMA_VOICE_SETTINGS.tempo, 1.0);
+
+  assert.equal(ALMA_BUILTIN_CLIPS.length, 5);
+  assert.equal(resolveBuiltInAlmaClipUrl('sapa'), '/assets/alma-voice/alma_sapa.wav');
+  assert.equal(resolveBuiltInAlmaClipUrl('angka:4'), '/assets/alma-voice/alma_angka_4.wav');
+  assert.equal(resolveBuiltInAlmaClipUrl('pamit'), '/assets/alma-voice/alma_pamit.wav');
+
+  assert.deepEqual(extractAlmaVoiceSlotCandidates('be', { kind: 'syllable' }), ['suku:be']);
+  assert.deepEqual(extractAlmaVoiceSlotCandidates('4', { kind: 'word' }), ['angka:4']);
+  assert.deepEqual(extractAlmaVoiceSlotCandidates('Empat'), ['angka:4', 'kata:empat']);
+  assert.ok(extractAlmaVoiceSlotCandidates('Angka 4, empat').includes('angka:4'));
+  assert.ok(extractAlmaVoiceSlotCandidates('Halo, namaku Alma!').includes('sapa'));
+  assert.ok(extractAlmaVoiceSlotCandidates('Bye bye!').includes('pamit'));
+  assert.deepEqual(extractAlmaVoiceSlotCandidates('C', { kind: 'word' }), ['huruf:c']);
+
+  // Full instructional or storybook sentences must NOT match short built-in clips so adapted AI reads them completely
+  assert.deepEqual(
+    extractAlmaVoiceSlotCandidates('Halo! Ayo belajar mengenal huruf A sampai Z bersama Kak Alma!'),
+    [],
+  );
+  assert.deepEqual(
+    extractAlmaVoiceSlotCandidates('Budi punya empat bola merah di taman.'),
+    [],
+  );
+
+  assert.equal(clampAlmaVoiceTempo(0.5), 0.85);
+  assert.equal(clampAlmaVoiceTempo(1.9), 1.15);
+  assert.equal(clampAlmaVoiceTempo(0.95), 0.95);
+
+  const catalog = buildAlmaVoiceStudioCatalog();
+  assert.equal(catalog.length, 6);
+  const angkaCat = catalog.find((c) => c.id === 'angka');
+  assert.equal(angkaCat?.slots.length, 20);
+  assert.equal(angkaCat?.slots[3].builtInUrl, '/assets/alma-voice/alma_angka_4.wav');
+  const hurufCat = catalog.find((c) => c.id === 'huruf');
+  assert.equal(hurufCat?.slots.length, 26);
+});
+

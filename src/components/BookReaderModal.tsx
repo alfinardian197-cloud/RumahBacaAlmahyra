@@ -34,6 +34,7 @@ import {
   isBookActive,
   type LocalDigitalPassportState,
 } from '../utils/almahyra';
+import { speakIndonesian, stopIndonesianSpeech } from '../utils/earlyLearningAudio';
 import {
   getStorySoundtrackProfile,
   storyAudioEngine,
@@ -121,9 +122,7 @@ export function BookReaderModal({
   const [saving, setSaving] = useState(false);
 
   const stopSpeech = useCallback(() => {
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-    }
+    stopIndonesianSpeech();
     setIsSpeaking(false);
   }, []);
 
@@ -310,7 +309,7 @@ export function BookReaderModal({
     quizQuestions.length > 0 ? Math.round((quizCorrectCount / quizQuestions.length) * 100) : 100;
 
   const handleToggleSpeech = () => {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+    if (typeof window === 'undefined') {
       setSpeechMessage('Peramban ini belum mendukung audio narasi otomatis.');
       return;
     }
@@ -326,19 +325,13 @@ export function BookReaderModal({
       pageIdx,
       isFlipbookPortrait,
     );
-    const utterance = new SpeechSynthesisUtterance(narrationText);
-    utterance.lang = 'id-ID';
-    utterance.rate = speechRate;
-    utterance.onend = () => setIsSpeaking(false);
-    utterance.onerror = () => {
-      setIsSpeaking(false);
-      setSpeechMessage('Audio narasi selesai atau perangkat suara sedang tidak aktif.');
-    };
-
-    window.speechSynthesis.cancel();
-    window.speechSynthesis.speak(utterance);
     setIsSpeaking(true);
     setSpeechMessage('');
+    speakIndonesian(narrationText, {
+      mood: 'cerita',
+      rate: speechRate,
+      onEnd: () => setIsSpeaking(false),
+    });
   };
 
   const handleQuickClaimButton = async () => {

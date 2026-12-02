@@ -18,6 +18,7 @@ import {
   STORY_GENERATOR_MORALS,
   STORY_GENERATOR_SETTINGS,
 } from '../utils/almahyra';
+import { speakIndonesian, stopIndonesianSpeech } from '../utils/earlyLearningAudio';
 
 interface LeaderboardAndStoryStudioProps {
   db: AlmahyraDatabase;
@@ -53,28 +54,24 @@ export function LeaderboardAndStoryStudio({
 
   useEffect(() => {
     return () => {
-      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-      }
+      stopIndonesianSpeech();
     };
   }, []);
 
   const handleToggleSpeakStory = () => {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    if (typeof window === 'undefined') return;
     if (speakingStory) {
-      window.speechSynthesis.cancel();
+      stopIndonesianSpeech();
       setSpeakingStory(false);
       return;
     }
-    window.speechSynthesis.cancel();
     const text = `${generatedStory.title}. ${generatedStory.paragraphs.join(' ')}`;
-    const utter = new SpeechSynthesisUtterance(text);
-    utter.lang = 'id-ID';
-    utter.rate = 0.94;
-    utter.onend = () => setSpeakingStory(false);
-    utter.onerror = () => setSpeakingStory(false);
     setSpeakingStory(true);
-    window.speechSynthesis.speak(utter);
+    speakIndonesian(text, {
+      mood: 'cerita',
+      rate: 0.96,
+      onEnd: () => setSpeakingStory(false),
+    });
   };
 
   const handleCopyStory = async () => {
