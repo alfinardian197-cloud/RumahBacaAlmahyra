@@ -18,6 +18,7 @@ import {
   playTapSound,
 } from '../../../utils/earlyLearningAudio';
 import type { ArenaGameFinishPayload } from '../ArenaGameShell';
+import { FriendlyFeedbackBanner, StepProgressBar } from '../../StepProgressBar';
 
 interface SortBin {
   id: string;
@@ -152,6 +153,7 @@ export function DragSortBinsGame({
   const [sortedMap, setSortedMap] = useState<Record<string, string>>({});
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
   const [mistakes, setMistakes] = useState(0);
+  const [feedback, setFeedback] = useState<{ tone: 'correct' | 'retry'; message: string; hint?: string } | null>(null);
 
   const remainingItems = items.filter((it) => !sortedMap[it.id]);
   const activeItem = remainingItems.find((it) => it.id === selectedItemId) ?? remainingItems[0] ?? null;
@@ -169,6 +171,7 @@ export function DragSortBinsGame({
       const totalDone = Object.keys(nextMap).length;
       const praise = POSITIVE_PRAISE_PHRASES[totalDone % POSITIVE_PRAISE_PHRASES.length];
       onMascotSpeak(`${praise} ${target.label} masuk ke ${bin.label}!`, 'pujian');
+      setFeedback({ tone: 'correct', message: `${praise} ${target.label} tepat di ${bin.label}!` });
 
       if (totalDone === items.length) {
         const finalScore = Math.max(Math.round(items.length * 0.6), items.length - Math.floor(mistakes / 2));
@@ -185,14 +188,33 @@ export function DragSortBinsGame({
       setMistakes((m) => m + 1);
       const retry = POSITIVE_RETRY_PHRASES[mistakes % POSITIVE_RETRY_PHRASES.length];
       onMascotSpeak(`${retry} Coba masukkan ${target.label} ke keranjang yang tepat!`, 'petunjuk');
+      setFeedback({
+        tone: 'retry',
+        message: retry,
+        hint: `Coba letakkan ${target.label} ke keranjang lainnya ya!`,
+      });
     }
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
+      <StepProgressBar
+        currentStep={Math.min(items.length, Object.keys(sortedMap).length + 1)}
+        totalSteps={items.length}
+        label="Benda"
+      />
+
+      {feedback && (
+        <FriendlyFeedbackBanner
+          tone={feedback.tone}
+          message={feedback.message}
+          hint={feedback.hint}
+        />
+      )}
+
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[#FFFDF6] px-4 py-3 border border-[#DCE8DF] dark:bg-[#132920] dark:border-[#244536]">
         <p className="text-xs sm:text-sm font-extrabold text-[#10281B] dark:text-[#EDF5F0]">
-          Tarik (drag) kartu ke keranjang, atau ketuk kartu lalu ketuk keranjang tujuannya!
+          Tarik kartu ke keranjang, atau ketuk kartu lalu ketuk keranjangnya!
         </p>
         <span className="font-mono-tabular text-xs font-extrabold text-[#087C3B] dark:text-[#6EE7B7]">
           Selesai: {Object.keys(sortedMap).length} / {items.length}

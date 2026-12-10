@@ -6,6 +6,7 @@ import {
 } from '../../../utils/arenaEngine';
 import { playSuccessSound, playTapSound } from '../../../utils/earlyLearningAudio';
 import type { ArenaGameFinishPayload } from '../ArenaGameShell';
+import { FriendlyFeedbackBanner, StepProgressBar } from '../../StepProgressBar';
 
 interface PuzzleScene {
   id: string;
@@ -85,6 +86,7 @@ export function PicturePuzzleGame({
   });
   const [selectedIdx, setSelectedIdx] = useState<number | null>(null);
   const [swaps, setSwaps] = useState(0);
+  const [feedback, setFeedback] = useState<{ tone: 'correct' | 'retry'; message: string; hint?: string } | null>(null);
 
   const solvedCount = tiles.filter((val, idx) => val === idx).length;
 
@@ -114,6 +116,7 @@ export function PicturePuzzleGame({
       playSuccessSound(muted);
       const praise = POSITIVE_PRAISE_PHRASES[0];
       onMascotSpeak(`${praise} Puzzle ${scene.title} tersusun sempurna!`, 'pujian');
+      setFeedback({ tone: 'correct', message: `${praise} Puzzle ${scene.title} sudah rapi sempurna!` });
       const score = Math.max(6, 10 - Math.max(0, nextSwaps - totalTiles));
       window.setTimeout(() => {
         onFinish({
@@ -127,12 +130,33 @@ export function PicturePuzzleGame({
       const rightNow = next.filter((val, idx) => val === idx).length;
       if (rightNow > solvedCount) {
         onMascotSpeak('Bagus! Potongan gambarnya makin rapi, ayo lanjutkan!', 'pujian');
+        setFeedback({ tone: 'correct', message: 'Bagus! Potongan gambarnya makin pas!' });
+      } else {
+        setFeedback({
+          tone: 'retry',
+          message: 'Ayo terus dicoba!',
+          hint: 'Cocokkan nomor kecil di sudut potongan dengan urutan gambar contoh ya.',
+        });
       }
     }
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
+      <StepProgressBar
+        currentStep={Math.max(1, solvedCount)}
+        totalSteps={totalTiles}
+        label="Potongan Tepat"
+      />
+
+      {feedback && (
+        <FriendlyFeedbackBanner
+          tone={feedback.tone}
+          message={feedback.message}
+          hint={feedback.hint}
+        />
+      )}
+
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#FFFDF6] px-4 py-3 border border-[#DCE8DF] dark:bg-[#132920] dark:border-[#244536]">
         <div>
           <p className="font-display text-sm sm:text-base font-extrabold text-[#10281B] dark:text-[#EDF5F0]">

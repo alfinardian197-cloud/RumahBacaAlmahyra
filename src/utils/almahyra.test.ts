@@ -570,6 +570,10 @@ test('6 featured pilihanAlmahyra books, TK reader level, local digital passport 
   assert.ok(tkFiltered.length >= 2);
   assert.ok(tkFiltered.some((b) => b.kodeBuku === 'ALM-007' && b.judul === 'Ting-Ting-Ting!'));
 
+  const paudTkFiltered = filterBooksAdvanced(DEFAULT_DB.books, { readerLevel: 'PAUD-TK' });
+  assert.ok(paudTkFiltered.length >= tkFiltered.length);
+  assert.ok(paudTkFiltered.some((b) => b.jenjangPembaca === 'PAUD' || b.jenjangPembaca === 'TK'));
+
   const initialPassport = getDefaultLocalPassportState();
   const targetBook = shelves.pilihanAlmahyra[0];
   const claim1 = claimBookStampInLocalPassport(initialPassport, targetBook);

@@ -14,6 +14,20 @@ interface BookCardProps {
   compact?: boolean;
 }
 
+function getChildFriendlyBookSummary(book: Book): string {
+  const raw = (book.deskripsi ?? '').trim();
+  const cleaned = raw
+    .replace(/Lisensi\s+[^.]+\./gi, '')
+    .replace(/Integrasi\s*:[^.]*\.?/gi, '')
+    .replace(/Catatan\s+kurasi\s*:[^.]*\.?/gi, '')
+    .replace(/Subtema\s*:\s*/gi, 'Tema: ')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+
+  if (cleaned.length >= 12) return cleaned;
+  return `Cerita ${book.kategori.toLowerCase()} ramah anak untuk jenjang ${book.jenjangPembaca ?? 'semua usia'}.`;
+}
+
 export function BookCard({
   book,
   config,
@@ -26,6 +40,7 @@ export function BookCard({
   const hasBookmark = Boolean(progress && progress.lastPage > 0);
   const readingMinutes = book.estimasiMenit ?? 5;
   const readerLevel = book.jenjangPembaca ?? 'Semua Usia';
+  const childSummary = getChildFriendlyBookSummary(book);
   const [speakingSummary, setSpeakingSummary] = useState(false);
 
   useEffect(() => {
@@ -44,7 +59,7 @@ export function BookCard({
       return;
     }
     setSpeakingSummary(true);
-    speakIndonesian(`${book.judul}. Ditulis oleh ${book.penulis}. ${book.deskripsi}`, {
+    speakIndonesian(`${book.judul}. Ditulis oleh ${book.penulis}. ${childSummary}`, {
       mood: 'cerita',
       rate: 0.96,
       onEnd: () => setSpeakingSummary(false),
@@ -90,7 +105,7 @@ export function BookCard({
             onClick={() => onToggleFavorite(book)}
             aria-pressed={isFav}
             aria-label={isFav ? `Hapus ${book.judul} dari favorit` : `Tandai ${book.judul} sebagai favorit`}
-            className={`absolute right-2.5 top-2.5 flex h-8 w-8 items-center justify-center rounded-lg border transition-colors ${
+            className={`absolute right-2.5 top-2.5 flex h-10 w-10 items-center justify-center rounded-xl border shadow-xs transition-colors ${
               isFav
                 ? 'border-rose-300 bg-rose-50 text-rose-600'
                 : 'border-[#DCE4DF] bg-white/95 text-[#4A5D54] hover:text-rose-600'
@@ -101,40 +116,30 @@ export function BookCard({
         </div>
 
         <div className="mt-3.5 space-y-1.5">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-[#4A5D54]">
-            <span className="font-semibold" style={{ color: 'var(--brand-primary-ink)' }}>
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#4A5D54]">
+            <span className="font-bold" style={{ color: 'var(--brand-primary-ink)' }}>
               {book.kategori}
             </span>
             <span aria-hidden="true">·</span>
-            <span>{readerLevel}</span>
+            <span className="font-semibold">{readerLevel}</span>
             <span aria-hidden="true">·</span>
             <span className="inline-flex items-center gap-1 font-mono-tabular">
-              <Clock className="h-3 w-3" aria-hidden="true" />
+              <Clock className="h-3.5 w-3.5" aria-hidden="true" />
               {readingMinutes} mnt
-            </span>
-            <span aria-hidden="true">·</span>
-            <span
-              className={
-                book.status === 'Tersedia'
-                  ? 'font-semibold text-emerald-700 dark:text-emerald-400'
-                  : 'font-semibold text-amber-700 dark:text-amber-300'
-              }
-            >
-              {book.status}
             </span>
           </div>
 
-          <h3 className="font-display text-base font-bold leading-snug text-[#111C17] line-clamp-2">
+          <h3 className="font-display text-base sm:text-lg font-extrabold leading-snug text-[#111C17] line-clamp-2">
             {book.judul}
           </h3>
           <p className="text-xs font-medium text-[#4A5D54] truncate">
             {book.penulis}
-            {book.format ? ` · ${book.format}` : ''}
+            {book.status === 'Tersedia' ? ' · Tersedia' : ` · ${book.status}`}
           </p>
 
           {!compact && (
             <p className="text-xs leading-relaxed text-[#4A5D54] line-clamp-2">
-              {book.deskripsi}
+              {childSummary}
             </p>
           )}
         </div>
@@ -142,8 +147,8 @@ export function BookCard({
 
       <div className="mt-4 space-y-2.5 border-t border-[#EEF3F0] pt-3">
         {hasBookmark && progress && (
-          <p className="flex items-center gap-1.5 text-[11px] font-medium" style={{ color: 'var(--brand-accent-ink)' }}>
-            <Sparkles className="h-3 w-3 shrink-0" aria-hidden="true" />
+          <p className="flex items-center gap-1.5 text-xs font-semibold" style={{ color: 'var(--brand-accent-ink)' }}>
+            <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             Penanda terakhir: Halaman {progress.lastPage + 1} dari {progress.totalPages}
           </p>
         )}
@@ -153,10 +158,10 @@ export function BookCard({
             type="button"
             onClick={() => onRead(book)}
             style={{ backgroundColor: config.primaryColor }}
-            className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-bold text-white transition-opacity hover:opacity-95 whitespace-nowrap"
+            className="inline-flex min-h-[46px] flex-1 items-center justify-center gap-2 rounded-2xl px-4 text-sm font-extrabold text-white shadow-xs transition-opacity hover:opacity-95 whitespace-nowrap"
           >
-            <BookOpen className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span>{hasBookmark ? 'Lanjut Baca' : 'Baca Sekarang'}</span>
+            <BookOpen className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{hasBookmark ? 'Lanjut Baca' : 'Baca Cerita'}</span>
           </button>
 
           <button
@@ -168,33 +173,18 @@ export function BookCard({
                 ? `Hentikan suara ringkasan ${book.judul}`
                 : `Dengarkan ringkasan ${book.judul}`
             }
-            title="Dengar Ringkasan (Read-Aloud)"
-            className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition-colors ${
+            title="Dengar Ringkasan"
+            className={`inline-flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-2xl border-2 transition-colors ${
               speakingSummary
-                ? 'border-emerald-300 bg-emerald-50 text-emerald-700'
+                ? 'border-emerald-400 bg-emerald-50 text-emerald-700'
                 : 'border-[#DCE4DF] bg-white text-[#111C17] hover:bg-[#F2F6F4]'
             }`}
           >
             {speakingSummary ? (
-              <Square className="h-3.5 w-3.5" aria-hidden="true" />
+              <Square className="h-4 w-4" aria-hidden="true" />
             ) : (
-              <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
+              <Volume2 className="h-4 w-4" aria-hidden="true" />
             )}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onToggleFavorite(book)}
-            aria-pressed={isFav}
-            aria-label={isFav ? `Hapus ${book.judul} dari favorit` : `Simpan ${book.judul} ke favorit`}
-            className={`inline-flex h-10 items-center gap-1 rounded-xl border px-3 text-xs font-bold transition-colors whitespace-nowrap shrink-0 ${
-              isFav
-                ? 'border-rose-300 bg-rose-50 text-rose-700'
-                : 'border-[#DCE4DF] bg-white text-[#111C17] hover:bg-[#F2F6F4]'
-            }`}
-          >
-            <Heart className={`h-3.5 w-3.5 ${isFav ? 'fill-current' : ''}`} aria-hidden="true" />
-            <span className="hidden sm:inline">Favorit</span>
           </button>
         </div>
       </div>

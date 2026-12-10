@@ -18,6 +18,7 @@ import {
   type EarlyLearningProgress,
   type EarlyLearningTopicId,
 } from '../../utils/earlyLearning';
+import { ResilientImage } from '../ResilientImage';
 
 interface RewardsPanelProps {
   progress: EarlyLearningProgress;
@@ -196,11 +197,14 @@ export function RewardsPanel({ progress, onJumpToTopic }: RewardsPanelProps) {
                 className="overflow-hidden rounded-2xl border border-[#DCE8DF] bg-[#FFFDF6] dark:border-[#244536] dark:bg-[#12261E]"
               >
                 {art.dataUrl && (
-                  <img
-                    src={art.dataUrl}
-                    alt={art.title}
-                    className="h-40 w-full object-contain bg-white p-2"
-                  />
+                  <div className="aspect-4/3 w-full overflow-hidden bg-white p-2">
+                    <ResilientImage
+                      src={art.dataUrl}
+                      alt={art.title}
+                      fallbackTone="amber"
+                      className="h-full w-full object-contain"
+                    />
+                  </div>
                 )}
                 <figcaption className="p-3">
                   <p className="font-display text-sm font-extrabold text-[#10281B] dark:text-[#EDF5F0]">

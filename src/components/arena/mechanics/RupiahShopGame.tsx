@@ -18,6 +18,7 @@ import {
   speakIndonesian,
 } from '../../../utils/earlyLearningAudio';
 import type { ArenaGameFinishPayload } from '../ArenaGameShell';
+import { FriendlyFeedbackBanner, StepProgressBar } from '../../StepProgressBar';
 
 interface RupiahShopGameProps {
   difficulty: ArenaDifficulty;
@@ -62,6 +63,7 @@ export function RupiahShopGame({
   const [paidNotes, setPaidNotes] = useState<RupiahDenomination[]>([]);
   const [score, setScore] = useState(0);
   const [mistakes, setMistakes] = useState(0);
+  const [feedback, setFeedback] = useState<{ tone: 'correct' | 'retry'; message: string; hint?: string } | null>(null);
 
   const currentItem = orders[orderIdx];
   const paidTotal = paidNotes.reduce((sum, n) => sum + n.value, 0);
@@ -89,6 +91,10 @@ export function RupiahShopGame({
         `${praise} Pembayaran ${formatRupiah(currentItem.price)} untuk ${currentItem.name} pas sekali!`,
         'pujian',
       );
+      setFeedback({
+        tone: 'correct',
+        message: `${praise} Uangmu pas ${formatRupiah(currentItem.price)}!`,
+      });
       window.setTimeout(() => {
         if (orderIdx + 1 >= orders.length) {
           onFinish({
@@ -100,6 +106,7 @@ export function RupiahShopGame({
           setOrderIdx((i) => i + 1);
           setPaidNotes([]);
           setMistakes(0);
+          setFeedback(null);
         }
       }, 750);
     } else if (paidTotal < currentItem.price) {
@@ -110,6 +117,11 @@ export function RupiahShopGame({
         `${POSITIVE_RETRY_PHRASES[0]} Uangnya masih kurang ${formatRupiah(kurangan)}. Tambah uang lagi ya!`,
         'petunjuk',
       );
+      setFeedback({
+        tone: 'retry',
+        message: POSITIVE_RETRY_PHRASES[0],
+        hint: `Uangnya masih kurang ${formatRupiah(kurangan)}. Ayo tambah lagi dari dompet!`,
+      });
     } else {
       playHintSound(muted);
       setMistakes((m) => m + 1);
@@ -118,11 +130,26 @@ export function RupiahShopGame({
         `Wah uangnya kebanyakan ${formatRupiah(lebih)}! Tekan Kosongkan lalu hitung pas ${formatRupiah(currentItem.price)} ya!`,
         'petunjuk',
       );
+      setFeedback({
+        tone: 'retry',
+        message: `Uangnya kelebihan ${formatRupiah(lebih)}.`,
+        hint: `Tekan "Kosongkan" lalu susun pas ${formatRupiah(currentItem.price)} ya!`,
+      });
     }
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
+      <StepProgressBar currentStep={orderIdx + 1} totalSteps={orders.length} label="Belanjaan" />
+
+      {feedback && (
+        <FriendlyFeedbackBanner
+          tone={feedback.tone}
+          message={feedback.message}
+          hint={feedback.hint}
+        />
+      )}
+
       {/* Shop Counter Header */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-12">
         <div className="md:col-span-6 rounded-3xl border-2 border-[#86EFAC] bg-gradient-to-br from-[#F0FDF4] to-[#FFFDF6] p-5 flex items-center gap-4 dark:border-[#1E5734] dark:from-[#0D2316] dark:to-[#10211A]">

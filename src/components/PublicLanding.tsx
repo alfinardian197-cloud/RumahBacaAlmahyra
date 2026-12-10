@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import {
+  ArrowLeft,
   ArrowRight,
   Award,
   BookOpen,
@@ -206,7 +207,7 @@ const INNOVATIONS = [
   },
 ];
 
-const WORKSPACE_LEVEL_CHIPS = ['Semua', 'PAUD', 'TK', 'SD Awal', 'SD Lanjut'] as const;
+const WORKSPACE_LEVEL_CHIPS = ['Semua', 'PAUD-TK', 'SD Awal', 'SD Lanjut'] as const;
 
 export function PublicLanding({
   db,
@@ -536,10 +537,10 @@ export function PublicLanding({
             <div
               role="group"
               aria-label="Filter jenjang pembaca"
-              className="flex flex-wrap items-center gap-1.5 rounded-xl bg-[#EEF3F0] p-1"
+              className="flex flex-wrap items-center gap-1.5 rounded-2xl bg-[#EEF3F0] p-1.5"
             >
-              <span className="inline-flex items-center gap-1 px-2 text-xs font-bold text-[#4A5D54]">
-                <Filter className="h-3 w-3" aria-hidden="true" />
+              <span className="inline-flex items-center gap-1 px-2 text-xs font-extrabold text-[#4A5D54]">
+                <Filter className="h-3.5 w-3.5" aria-hidden="true" />
                 Jenjang:
               </span>
               {WORKSPACE_LEVEL_CHIPS.map((lvl) => {
@@ -550,10 +551,10 @@ export function PublicLanding({
                     type="button"
                     onClick={() => setSelectedLevel(lvl)}
                     aria-pressed={active}
-                    className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors whitespace-nowrap ${
+                    className={`min-h-[42px] rounded-xl px-4 py-2 text-xs sm:text-sm font-extrabold transition-colors whitespace-nowrap ${
                       active
                         ? 'bg-[#087C3B] text-white shadow-xs'
-                        : 'text-[#4A5D54] hover:text-[#111C17]'
+                        : 'bg-white/75 text-[#3B5246] hover:bg-white hover:text-[#111C17]'
                     }`}
                   >
                     {lvl}
@@ -1014,14 +1015,82 @@ export function PublicLanding({
             </div>
           </section>
 
-          {/* 4 Colorful Pillars + 3 Green-Header Showcase Cards */}
+          {/* 3 Aktivitas Utama Anak + 4 Pilar + Showcase */}
           <div className="mx-auto max-w-7xl space-y-6 px-4 sm:px-6 lg:px-8">
-            <FourPillarsSection
-              onExploreRead={() => onChangePage('jelajahi-buku')}
-              onExploreVideos={() => handleOpenVideos('all')}
-              onExploreAdventure={() => onChangePage('petualangan')}
-              onExploreAchievement={() => onChangePage('prestasi')}
-            />
+            {/* Grouped Child-Friendly Main Activity Shortcuts */}
+            <section
+              aria-label="Tiga Aktivitas Utama Rumah Baca Almahyra"
+              className="grid grid-cols-1 gap-3.5 md:grid-cols-3"
+            >
+              <button
+                type="button"
+                onClick={() => onChangePage('jelajahi-buku')}
+                className="group flex items-center gap-4 rounded-3xl border-2 border-[#9AD8FF] bg-white p-4 sm:p-5 text-left shadow-xs transition-transform hover:-translate-y-0.5 hover:border-[#08A9EF] dark:border-[#1E4460] dark:bg-[#10211A]"
+              >
+                <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#E0F2FE] text-3xl dark:bg-[#133246]" aria-hidden="true">
+                  📚
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-[11px] font-extrabold text-[#0369A1] dark:text-[#7DD3FC]">
+                    PAUD-TK · SD Awal · SD Lanjut
+                  </p>
+                  <h2 className="font-display text-lg font-extrabold text-[#10281B] dark:text-[#EDF5F0]">
+                    Pojok Cerita
+                  </h2>
+                  <p className="text-xs font-semibold text-[#4A5D54] dark:text-[#A2BCB0]">
+                    Baca cerita bergambar &amp; dengar suaranya
+                  </p>
+                </div>
+                <ArrowRight className="h-5 w-5 shrink-0 text-[#08A9EF] transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedArenaCatId(null);
+                  onChangePage('arena-bermain');
+                }}
+                className="group flex items-center gap-4 rounded-3xl border-2 border-[#DDD6FE] bg-white p-4 sm:p-5 text-left shadow-xs transition-transform hover:-translate-y-0.5 hover:border-[#7C3AED] dark:border-[#432B6E] dark:bg-[#10211A]"
+              >
+                <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#F3E8FF] text-3xl dark:bg-[#24173B]" aria-hidden="true">
+                  🎮
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-[11px] font-extrabold text-[#6D28D9] dark:text-[#C4B5FD]">
+                    Putaran Singkat 3–5 Menit
+                  </p>
+                  <h2 className="font-display text-lg font-extrabold text-[#10281B] dark:text-[#EDF5F0]">
+                    Permainan &amp; Tebakan
+                  </h2>
+                  <p className="text-xs font-semibold text-[#4A5D54] dark:text-[#A2BCB0]">
+                    Main huruf, angka, buah &amp; tebak seru
+                  </p>
+                </div>
+                <ArrowRight className="h-5 w-5 shrink-0 text-[#7C3AED] transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onChangePage('prestasi')}
+                className="group flex items-center gap-4 rounded-3xl border-2 border-[#FDE68A] bg-white p-4 sm:p-5 text-left shadow-xs transition-transform hover:-translate-y-0.5 hover:border-[#F58220] dark:border-[#5C4418] dark:bg-[#10211A]"
+              >
+                <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#FEF3C7] text-3xl dark:bg-[#31240E]" aria-hidden="true">
+                  ⭐
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-[11px] font-extrabold text-[#B45309] dark:text-[#FCD34D]">
+                    Stempel &amp; Kuis Cerita
+                  </p>
+                  <h2 className="font-display text-lg font-extrabold text-[#10281B] dark:text-[#EDF5F0]">
+                    Misi Bintang &amp; Paspor Baca
+                  </h2>
+                  <p className="text-xs font-semibold text-[#4A5D54] dark:text-[#A2BCB0]">
+                    Kumpulkan bintang untuk dicatat di Paspor Baca
+                  </p>
+                </div>
+                <ArrowRight className="h-5 w-5 shrink-0 text-[#F58220] transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+              </button>
+            </section>
 
             {/* Spotlight Taman Belajar Interaktif PAUD (Usia 3–6 Tahun) */}
             <section
@@ -1139,6 +1208,13 @@ export function PublicLanding({
               </div>
             </section>
 
+            <FourPillarsSection
+              onExploreRead={() => onChangePage('jelajahi-buku')}
+              onExploreVideos={() => handleOpenVideos('all')}
+              onExploreAdventure={() => onChangePage('petualangan')}
+              onExploreAchievement={() => onChangePage('prestasi')}
+            />
+
             <HomepageShowcaseStage
               books={books}
               featuredBook={dailyFeaturedBook}
@@ -1173,11 +1249,12 @@ export function PublicLanding({
                     key={photo.id}
                     className="flex flex-col overflow-hidden rounded-2xl border border-[#E2E8E5] bg-[#F8FAF9] dark:border-[#203D30] dark:bg-[#0D1C15]"
                   >
-                    <div className="flex h-[320px] sm:h-[300px] lg:h-[360px] w-full items-center justify-center overflow-hidden bg-gradient-to-b from-[#FFFDF6] to-[#EAF5EE] p-2 dark:from-[#132920] dark:to-[#0D1C15]">
+                    <div className="aspect-4/3 w-full overflow-hidden bg-gradient-to-b from-[#FFFDF6] to-[#EAF5EE] p-2 dark:from-[#132920] dark:to-[#0D1C15]">
                       <ResilientImage
                         src={photo.src}
                         fallbackSrc={DEFAULT_HERO_IMAGE_URL}
                         alt={photo.name}
+                        fallbackLabel={photo.name}
                         className="h-full w-full rounded-xl object-contain"
                       />
                     </div>
@@ -1215,6 +1292,7 @@ export function PublicLanding({
             setSelectedArenaCatId(null);
             onClearInitialArenaGame?.();
           }}
+          onBackHome={() => onChangePage('beranda')}
           onOpenLibrary={() => onChangePage('jelajahi-buku')}
           onOpenPaud={() => handleOpenPaud('huruf')}
         />
@@ -1223,7 +1301,49 @@ export function PublicLanding({
       {activePage !== 'beranda' &&
         activePage !== 'belajar-paud' &&
         activePage !== 'arena-bermain' && (
-        <div className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-10">
+        <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8 space-y-8">
+          {/* Consistent Easy-to-Reach Back Bar on Every Subpage */}
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#DCE8DF] bg-white px-4 py-2.5 shadow-xs dark:border-[#203D30] dark:bg-[#10211A]">
+            <button
+              type="button"
+              onClick={() => onChangePage('beranda')}
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[#DCE4DF] bg-[#FFFDF6] px-4 py-2 text-sm font-extrabold text-[#10281B] hover:bg-[#FFF8E8] dark:border-[#274636] dark:bg-[#132920] dark:text-[#EDF5F0]"
+            >
+              <ArrowLeft className="h-4 w-4 shrink-0 text-[#087C3B] dark:text-[#6EE7B7]" aria-hidden="true" />
+              <span>Kembali ke Beranda</span>
+            </button>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {activePage !== 'jelajahi-buku' && activePage !== 'telaga-katalog' && (
+                <button
+                  type="button"
+                  onClick={() => onChangePage('jelajahi-buku')}
+                  className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-[#E0F2FE] px-3.5 py-2 text-xs font-extrabold text-[#0369A1] hover:bg-[#BAE6FD]"
+                >
+                  <BookOpen className="h-4 w-4" aria-hidden="true" />
+                  Pojok Cerita
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => onChangePage('arena-bermain')}
+                className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-[#F3E8FF] px-3.5 py-2 text-xs font-extrabold text-[#6D28D9] hover:bg-[#E9D5FF]"
+              >
+                <Gamepad2 className="h-4 w-4" aria-hidden="true" />
+                Permainan
+              </button>
+              {activePage !== 'prestasi' && (
+                <button
+                  type="button"
+                  onClick={() => onChangePage('prestasi')}
+                  className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-[#FEF3C7] px-3.5 py-2 text-xs font-extrabold text-[#92400E] hover:bg-[#FDE68A]"
+                >
+                  <Trophy className="h-4 w-4" aria-hidden="true" />
+                  Paspor Baca
+                </button>
+              )}
+            </div>
+          </div>
           {(activePage === 'jelajahi-buku' || activePage === 'telaga-katalog') && (
             <div className="space-y-10">
               {renderCatalogSection()}

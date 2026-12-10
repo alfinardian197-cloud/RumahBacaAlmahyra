@@ -25,6 +25,7 @@ import {
   speakIndonesian,
 } from '../../../utils/earlyLearningAudio';
 import type { ArenaGameFinishPayload } from '../ArenaGameShell';
+import { FriendlyFeedbackBanner, StepProgressBar } from '../../StepProgressBar';
 
 interface PairDef {
   id: string;
@@ -216,6 +217,7 @@ export function MatchPairsConnectGame({
   const [selectedLeft, setSelectedLeft] = useState<string | null>(null);
   const [matchedIds, setMatchedIds] = useState<string[]>([]);
   const [mistakes, setMistakes] = useState(0);
+  const [feedback, setFeedback] = useState<{ tone: 'correct' | 'retry'; message: string; hint?: string } | null>(null);
 
   const handleSelectLeft = (item: PairDef) => {
     if (matchedIds.includes(item.id)) return;
@@ -233,6 +235,11 @@ export function MatchPairsConnectGame({
     if (!selectedLeft) {
       playHintSound(muted);
       onMascotSpeak('Ketuk kartu di sebelah kiri dulu ya, baru pilih pasangannya di kanan!', 'petunjuk');
+      setFeedback({
+        tone: 'retry',
+        message: 'Pilih kartu kiri dulu ya!',
+        hint: 'Ketuk salah satu kartu di kolom kiri, lalu ketuk pasangannya di kanan.',
+      });
       return;
     }
 
@@ -243,6 +250,7 @@ export function MatchPairsConnectGame({
       setSelectedLeft(null);
       const praise = POSITIVE_PRAISE_PHRASES[nextMatched.length % POSITIVE_PRAISE_PHRASES.length];
       onMascotSpeak(`${praise} Pasangannya cocok sekali!`, 'pujian');
+      setFeedback({ tone: 'correct', message: `${praise} Pasangannya cocok sekali!` });
 
       if (nextMatched.length === leftItems.length) {
         const score = Math.max(
@@ -262,11 +270,30 @@ export function MatchPairsConnectGame({
       setMistakes((m) => m + 1);
       const retry = POSITIVE_RETRY_PHRASES[mistakes % POSITIVE_RETRY_PHRASES.length];
       onMascotSpeak(`${retry} Pasangan itu belum tepat, coba pilih yang lain ya!`, 'petunjuk');
+      setFeedback({
+        tone: 'retry',
+        message: retry,
+        hint: 'Pasangan itu belum tepat, ayo pilih kartu lain di sebelah kanan!',
+      });
     }
   };
 
   return (
     <div className="space-y-4">
+      <StepProgressBar
+        currentStep={Math.min(leftItems.length, matchedIds.length + 1)}
+        totalSteps={leftItems.length}
+        label="Pasangan"
+      />
+
+      {feedback && (
+        <FriendlyFeedbackBanner
+          tone={feedback.tone}
+          message={feedback.message}
+          hint={feedback.hint}
+        />
+      )}
+
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[#EFF6FF] px-4 py-3 border border-[#BFDBFE] dark:bg-[#101E2E] dark:border-[#1D446B]">
         <p className="text-xs sm:text-sm font-extrabold text-[#10281B] dark:text-[#EDF5F0]">
           1. Ketuk kartu di kiri · 2. Ketuk pasangannya di kanan

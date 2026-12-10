@@ -71,15 +71,15 @@ export function HomepageShowcaseStage({
           </button>
         </div>
 
-        <div className="grid flex-1 grid-cols-3 gap-2.5 p-4">
+        <div className="grid flex-1 grid-cols-1 gap-2.5 p-4 sm:grid-cols-3">
           {displayBooks.map((book, idx) => (
             <button
               key={book.id}
               type="button"
               onClick={() => onReadBook(book)}
-              className="group flex flex-col overflow-hidden rounded-2xl border border-[#E5EAE6] bg-white p-2 text-left transition-transform hover:-translate-y-1 hover:border-[#087C3B] dark:border-[#223F32] dark:bg-[#132920]"
+              className="group flex flex-row sm:flex-col items-center sm:items-stretch gap-3 sm:gap-0 overflow-hidden rounded-2xl border border-[#E5EAE6] bg-white p-2.5 text-left transition-transform hover:-translate-y-0.5 hover:border-[#087C3B] dark:border-[#223F32] dark:bg-[#132920]"
             >
-              <div className="aspect-3/4 w-full overflow-hidden rounded-xl bg-[#F4F8F5] p-1">
+              <div className="aspect-3/4 w-20 sm:w-full shrink-0 overflow-hidden rounded-xl bg-[#F4F8F5] p-1">
                 {book.coverUrl ? (
                   <ResilientImage
                     src={book.coverUrl}
@@ -91,17 +91,22 @@ export function HomepageShowcaseStage({
                   <CustomBookCoverSvg book={book} />
                 )}
               </div>
-              <p className="mt-2 font-display text-xs font-bold leading-snug text-[#10281B] line-clamp-2 group-hover:text-[#087C3B] dark:text-[#EDF5F0]">
-                {book.judul}
-              </p>
-              <div className="mt-auto flex items-center justify-between gap-1 pt-2">
-                <span className="inline-flex items-center gap-0.5 font-mono-tabular text-[10px] font-bold text-[#D97706]">
-                  <Star className="h-3 w-3 fill-current" aria-hidden="true" />
-                  {(4.9 - idx * 0.1).toFixed(1)}
-                </span>
-                <span className="rounded-md bg-[#E4F7EA] px-1.5 py-0.5 text-[9px] font-extrabold text-[#087C3B] dark:bg-[#153526] dark:text-[#6EE7B7]">
-                  Tersedia
-                </span>
+              <div className="min-w-0 flex-1 flex flex-col sm:mt-2">
+                <p className="font-display text-sm sm:text-xs font-extrabold leading-snug text-[#10281B] line-clamp-2 group-hover:text-[#087C3B] dark:text-[#EDF5F0]">
+                  {book.judul}
+                </p>
+                <p className="mt-1 text-[11px] font-medium text-[#4A5D54] sm:hidden">
+                  {book.jenjangPembaca ?? 'Semua Usia'} · {book.estimasiMenit ?? 5} mnt
+                </p>
+                <div className="mt-auto flex items-center justify-between gap-1 pt-2">
+                  <span className="inline-flex items-center gap-0.5 font-mono-tabular text-[11px] font-bold text-[#D97706]">
+                    <Star className="h-3 w-3 fill-current" aria-hidden="true" />
+                    {(4.9 - idx * 0.1).toFixed(1)}
+                  </span>
+                  <span className="text-[11px] font-extrabold text-[#087C3B] dark:text-[#6EE7B7]">
+                    Tersedia
+                  </span>
+                </div>
               </div>
             </button>
           ))}
@@ -159,7 +164,7 @@ export function HomepageShowcaseStage({
               <button
                 type="button"
                 onClick={() => (featuredBook ? onReadBook(featuredBook) : onOpenPassportQuiz())}
-                className="inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-[#087C3B] px-4 py-2.5 text-xs font-extrabold text-white shadow-sm hover:bg-[#06612D]"
+                className="inline-flex min-h-[46px] flex-1 items-center justify-center gap-2 rounded-2xl bg-[#087C3B] px-4 py-2.5 text-sm font-extrabold text-white shadow-sm hover:bg-[#06612D]"
               >
                 <Trophy className="h-4 w-4 text-[#FFC51B]" aria-hidden="true" />
                 Selesaikan Misi
@@ -167,7 +172,7 @@ export function HomepageShowcaseStage({
               <button
                 type="button"
                 onClick={onOpenPassportQuiz}
-                className="inline-flex items-center justify-center rounded-full border border-[#DCE4DF] bg-white px-3.5 py-2.5 text-xs font-extrabold text-[#10281B] hover:bg-[#FFF8E8] dark:border-[#244536] dark:bg-[#142C22] dark:text-white"
+                className="inline-flex min-h-[46px] items-center justify-center rounded-2xl border-2 border-[#DCE4DF] bg-white px-4 py-2.5 text-sm font-extrabold text-[#10281B] hover:bg-[#FFF8E8] dark:border-[#244536] dark:bg-[#142C22] dark:text-white"
               >
                 Kuis
               </button>
@@ -196,39 +201,45 @@ export function HomepageShowcaseStage({
         </div>
 
         <div className="flex flex-1 flex-col justify-between p-4 space-y-3">
-          <div className="grid grid-cols-3 gap-2.5">
-            {previewVideos.map((vid, idx) => (
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+            {previewVideos.map((vid) => (
               <button
                 key={vid.id}
                 type="button"
                 onClick={() => onOpenVideos(vid.zoneId, vid.id)}
-                className={`group flex flex-col overflow-hidden rounded-2xl border-2 border-white bg-white p-1.5 text-left shadow-sm transition-transform hover:-translate-y-1 hover:border-[#087C3B] dark:border-[#223F32] dark:bg-[#132920] ${
-                  idx === 0 ? '-rotate-1' : idx === 2 ? 'rotate-1' : ''
-                }`}
+                className="group flex flex-row sm:flex-col items-center sm:items-stretch gap-3 sm:gap-0 overflow-hidden rounded-2xl border border-[#DCE8DF] bg-white p-2 text-left shadow-xs transition-transform hover:-translate-y-0.5 hover:border-[#087C3B] dark:border-[#223F32] dark:bg-[#132920]"
               >
-                <div className="relative aspect-video w-full overflow-hidden rounded-lg bg-[#10281B]">
+                <div className="relative aspect-video w-28 sm:w-full shrink-0 overflow-hidden rounded-xl bg-[#10281B]">
                   <ResilientImage
                     src={getYouTubeThumbnailUrl(vid.youtubeId)}
                     alt={vid.title}
                     className="h-full w-full object-cover transition-transform group-hover:scale-105"
+                    renderFallback={() => (
+                      <div className="flex h-full w-full flex-col items-center justify-center gap-1 bg-gradient-to-br from-[#087C3B] to-[#0284C7] p-2 text-center text-white">
+                        <PlayCircle className="h-6 w-6 text-[#FFC51B]" aria-hidden="true" />
+                        <span className="text-[10px] font-bold line-clamp-1">{vid.channelName}</span>
+                      </div>
+                    )}
                   />
                   <span className="absolute inset-0 flex items-center justify-center bg-black/25">
-                    <span className="flex h-7 w-7 items-center justify-center rounded-full bg-red-600 text-white shadow-sm">
-                      <Play className="h-3.5 w-3.5 fill-current ml-0.5" aria-hidden="true" />
+                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-red-600 text-white shadow-sm">
+                      <Play className="h-4 w-4 fill-current ml-0.5" aria-hidden="true" />
                     </span>
                   </span>
                 </div>
-                <p className="mt-1.5 text-[10px] font-extrabold text-[#087C3B] truncate dark:text-[#6EE7B7]">
-                  {vid.channelName}
-                </p>
-                <p className="text-[11px] font-bold leading-tight text-[#10281B] line-clamp-2 dark:text-[#EDF5F0]">
-                  {vid.title}
-                </p>
+                <div className="min-w-0 flex-1 sm:mt-2">
+                  <p className="text-[11px] font-extrabold text-[#087C3B] truncate dark:text-[#6EE7B7]">
+                    {vid.channelName}
+                  </p>
+                  <p className="text-xs font-bold leading-snug text-[#10281B] line-clamp-2 dark:text-[#EDF5F0]">
+                    {vid.title}
+                  </p>
+                </div>
               </button>
             ))}
           </div>
 
-          <p className="text-center text-[11px] font-semibold text-[#4A5D54] dark:text-[#A2BCB0]">
+          <p className="text-center text-xs font-semibold text-[#4A5D54] dark:text-[#A2BCB0]">
             10 kanal edukasi Indonesia pilihan terbagi dalam 6 zona petualangan.
           </p>
         </div>

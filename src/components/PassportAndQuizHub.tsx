@@ -24,6 +24,8 @@ import {
   type LocalDigitalPassportState,
 } from '../utils/almahyra';
 import { Card3DPassport } from './Card3DPassport';
+import { PassportTurnSummaryCard } from './PassportTurnSummaryCard';
+import { FriendlyFeedbackBanner, StepProgressBar } from './StepProgressBar';
 
 interface PassportAndQuizHubProps {
   db: AlmahyraDatabase;
@@ -404,10 +406,16 @@ export function PassportAndQuizHub({
         </div>
 
         {!submitted ? (
-          <div className="space-y-6">
-            {/* Step Progress Dots/Buttons */}
+          <div className="space-y-5">
+            <StepProgressBar
+              currentStep={questionIdx + 1}
+              totalSteps={MINI_QUIZ_TEBAK_CERITA.length}
+              label="Langkah"
+            />
+
+            {/* Step Quick Switcher */}
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-2">
                 {MINI_QUIZ_TEBAK_CERITA.map((q, idx) => {
                   const isCurrent = idx === questionIdx;
                   const isDone = answers[idx] !== undefined;
@@ -418,11 +426,11 @@ export function PassportAndQuizHub({
                       onClick={() => setQuestionIdx(idx)}
                       aria-label={`Pilih soal ${idx + 1}`}
                       aria-current={isCurrent ? 'step' : undefined}
-                      className={`h-9 min-w-10 rounded-lg px-3 font-mono-tabular text-xs font-bold transition-colors ${
+                      className={`min-h-[42px] min-w-[44px] rounded-xl px-3.5 font-mono-tabular text-xs font-extrabold transition-colors ${
                         isCurrent
                           ? 'text-white shadow-xs'
                           : isDone
-                            ? 'border border-emerald-300 bg-emerald-50 text-emerald-800'
+                            ? 'border-2 border-emerald-300 bg-emerald-50 text-emerald-800'
                             : 'border border-[#DCE4DF] bg-[#F8FAF9] text-[#4A5D54] hover:text-[#111C17]'
                       }`}
                       style={isCurrent ? { backgroundColor: db.config.primaryColor } : undefined}
@@ -433,40 +441,44 @@ export function PassportAndQuizHub({
                 })}
               </div>
               <span className="text-xs font-medium text-[#4A5D54]">
-                Referensi: <strong className="text-[#111C17]">{currentQuestion.storyRef}</strong>
+                Cerita: <strong className="text-[#111C17]">{currentQuestion.storyRef}</strong>
               </span>
             </div>
 
             {/* Active Question Card */}
             <div className="rounded-2xl border border-[#E7EEEA] bg-[#F8FAF9] p-5 sm:p-6 space-y-4">
-              <p className="font-mono-tabular text-xs font-semibold" style={{ color: 'var(--brand-primary-ink)' }}>
-                Pertanyaan {questionIdx + 1} dari {MINI_QUIZ_TEBAK_CERITA.length}
+              <p className="font-mono-tabular text-xs font-bold" style={{ color: 'var(--brand-primary-ink)' }}>
+                Langkah {questionIdx + 1} dari {MINI_QUIZ_TEBAK_CERITA.length}
               </p>
-              <h3 className="font-display text-lg sm:text-xl font-bold text-[#111C17] leading-snug">
+              <h3 className="font-display text-lg sm:text-xl font-extrabold text-[#111C17] leading-snug">
                 {currentQuestion.question}
               </h3>
 
-              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {currentQuestion.options.map((opt, optIdx) => {
                   const selected = answers[questionIdx] === optIdx;
+                  const isRightChoice = optIdx === currentQuestion.correctIndex;
                   return (
                     <button
                       key={opt}
                       type="button"
                       onClick={() => handleSelectOption(questionIdx, optIdx)}
                       aria-pressed={selected}
-                      className={`flex items-start gap-3 rounded-xl border p-3.5 text-left text-sm transition-colors ${
-                        selected
-                          ? 'border-transparent text-white shadow-xs'
-                          : 'border-[#DCE4DF] bg-white text-[#111C17] hover:border-[#BFD0C7]'
+                      className={`flex min-h-[58px] items-center gap-3 rounded-2xl border-2 p-4 text-left text-sm sm:text-base font-bold transition-all ${
+                        selected && isRightChoice
+                          ? 'border-[#16A34A] bg-[#087C3B] text-white shadow-sm'
+                          : selected && !isRightChoice
+                            ? 'border-[#F59E0B] bg-[#FEF3C7] text-[#92400E] shadow-xs'
+                            : 'border-[#DCE4DF] bg-white text-[#111C17] hover:border-[#087C3B] hover:bg-[#F0FDF4]'
                       }`}
-                      style={selected ? { backgroundColor: db.config.primaryColor } : undefined}
                     >
                       <span
-                        className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md font-mono-tabular text-xs font-bold ${
-                          selected
+                        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl font-mono-tabular text-sm font-extrabold ${
+                          selected && isRightChoice
                             ? 'bg-white/20 text-white'
-                            : 'bg-[#EEF3F0] text-[#111C17]'
+                            : selected && !isRightChoice
+                              ? 'bg-[#F59E0B] text-white'
+                              : 'bg-[#EEF3F0] text-[#111C17]'
                         }`}
                       >
                         {OPTION_LETTERS[optIdx]}
@@ -476,6 +488,23 @@ export function PassportAndQuizHub({
                   );
                 })}
               </div>
+
+              {/* Immediate Warm Feedback per Step */}
+              {answers[questionIdx] !== undefined && (
+                <FriendlyFeedbackBanner
+                  tone={answers[questionIdx] === currentQuestion.correctIndex ? 'correct' : 'retry'}
+                  message={
+                    answers[questionIdx] === currentQuestion.correctIndex
+                      ? 'Hebat! Jawabanmu sudah tepat!'
+                      : 'Hampir tepat! Yuk boleh coba pilih jawaban lain atau lanjut pelan-pelan ya.'
+                  }
+                  hint={
+                    answers[questionIdx] === currentQuestion.correctIndex
+                      ? currentQuestion.explanation
+                      : `Ingat kembali kisah "${currentQuestion.storyRef}" ya!`
+                  }
+                />
+              )}
             </div>
 
             {/* Navigation Footer */}
@@ -484,10 +513,10 @@ export function PassportAndQuizHub({
                 type="button"
                 disabled={questionIdx === 0}
                 onClick={() => setQuestionIdx((i) => Math.max(0, i - 1))}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[#DCE4DF] bg-white px-4 py-2.5 text-xs font-semibold text-[#111C17] disabled:opacity-45 hover:bg-[#F2F6F4]"
+                className="inline-flex min-h-[48px] items-center gap-1.5 rounded-2xl border-2 border-[#DCE4DF] bg-white px-5 py-2.5 text-sm font-extrabold text-[#111C17] disabled:opacity-45 hover:bg-[#F2F6F4]"
               >
                 <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-                Soal Sebelumnya
+                Kembali
               </button>
 
               <div className="flex flex-wrap items-center gap-2.5">
@@ -498,9 +527,9 @@ export function PassportAndQuizHub({
                       setQuestionIdx((i) => Math.min(MINI_QUIZ_TEBAK_CERITA.length - 1, i + 1))
                     }
                     style={{ backgroundColor: db.config.primaryColor }}
-                    className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-semibold text-white hover:opacity-95"
+                    className="inline-flex min-h-[48px] items-center gap-1.5 rounded-2xl px-5 py-2.5 text-sm font-extrabold text-white shadow-xs hover:opacity-95"
                   >
-                    Soal Berikutnya
+                    Langkah Berikutnya
                     <ChevronRight className="h-4 w-4" aria-hidden="true" />
                   </button>
                 ) : null}
@@ -512,16 +541,16 @@ export function PassportAndQuizHub({
                   style={{
                     backgroundColor: allAnswered ? '#D97706' : undefined,
                   }}
-                  className={`inline-flex items-center gap-1.5 rounded-xl px-5 py-2.5 text-xs font-bold transition-colors ${
+                  className={`inline-flex min-h-[48px] items-center gap-1.5 rounded-2xl px-6 py-2.5 text-sm font-extrabold transition-colors ${
                     allAnswered
-                      ? 'text-white hover:opacity-95 shadow-xs'
+                      ? 'text-white hover:opacity-95 shadow-sm'
                       : 'border border-[#DCE4DF] bg-[#EEF3F0] text-[#6B7D74] cursor-not-allowed'
                   }`}
                 >
                   <Sparkles className="h-4 w-4" aria-hidden="true" />
                   {allAnswered
-                    ? 'Selesai & Cek Skor Kuis!'
-                    : `Jawab Semua Soal (${answeredCount}/${MINI_QUIZ_TEBAK_CERITA.length})`}
+                    ? 'Selesai & Lihat Ringkasan!'
+                    : `Jawab Semua (${answeredCount}/${MINI_QUIZ_TEBAK_CERITA.length})`}
                 </button>
               </div>
             </div>
@@ -556,15 +585,23 @@ export function PassportAndQuizHub({
                     : 'Ayo baca ulang bukunya lalu coba lagi untuk mencapai nilai 60+ dan membuka lencana kuis!'}
                 </p>
 
+                <PassportTurnSummaryCard
+                  activityTitle="Mini Kuis Tebak Cerita Almahyra (5 Soal)"
+                  starsEarned={quizResult.passed ? 3 : 1}
+                  pointsEarned={quizResult.passed ? 10 : 5}
+                  childName={passport.childName.trim() || 'Sahabat Cilik Almahyra'}
+                  levelLabel={levelInfo.currentLevel}
+                />
+
                 <div className="pt-2">
                   <button
                     type="button"
                     onClick={handleResetQuiz}
                     style={{ backgroundColor: db.config.primaryColor }}
-                    className="inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-xs font-semibold text-white hover:opacity-95"
+                    className="inline-flex min-h-[48px] items-center gap-2 rounded-2xl px-6 py-3 text-sm font-extrabold text-white shadow-sm hover:opacity-95"
                   >
-                    <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                    Main Kuis Lagi
+                    <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                    Main Putaran Baru
                   </button>
                 </div>
               </div>

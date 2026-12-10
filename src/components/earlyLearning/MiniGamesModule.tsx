@@ -15,6 +15,10 @@ import {
   type EarlyLearningEvent,
 } from '../../utils/earlyLearning';
 import { pickRandomHint, pickRandomPraise } from '../../utils/earlyLearningAudio';
+import { FriendlyFeedbackBanner, StepProgressBar } from '../StepProgressBar';
+import { PassportTurnSummaryCard } from '../PassportTurnSummaryCard';
+
+const MINI_TURN_LENGTH = 5;
 
 interface MiniGamesModuleProps {
   onSpeak: (text: string, mood?: 'sapa' | 'pujian' | 'petunjuk' | 'semangat') => void;
@@ -164,7 +168,11 @@ function PuzzleQuarterArt({ themeId, pieceIndex }: { themeId: string; pieceIndex
 export function MiniGamesModule({ onSpeak, onRecordEvent }: MiniGamesModuleProps) {
   const [activeGame, setActiveGame] = useState<MiniGameId>('tebak-huruf');
   const [round, setRound] = useState(0);
+  const [turnStep, setTurnStep] = useState(1); // 1..MINI_TURN_LENGTH
+  const [turnStars, setTurnStars] = useState(0);
+  const [turnCompleted, setTurnCompleted] = useState(false);
   const [status, setStatus] = useState<'idle' | 'correct' | 'wrong'>('idle');
+  const [feedback, setFeedback] = useState<{ tone: 'correct' | 'retry'; message: string; hint?: string } | null>(null);
 
   // Memory Match State
   const [memoryDeck, setMemoryDeck] = useState(() => createMemoryDeck(0));
@@ -176,6 +184,31 @@ export function MiniGamesModule({ onSpeak, onRecordEvent }: MiniGamesModuleProps
   const [puzzleOrder, setPuzzleOrder] = useState<number[]>(() => createShuffledPuzzleOrder(0));
   const [selectedTileIdx, setSelectedTileIdx] = useState<number | null>(null);
   const [puzzleCelebrated, setPuzzleCelebrated] = useState(false);
+
+  const activeGameLabel = GAME_LIST.find((g) => g.id === activeGame)?.label ?? 'Permainan Edukasi';
+
+  const advanceQuizStep = () => {
+    if (turnStep >= MINI_TURN_LENGTH) {
+      setTurnCompleted(true);
+      setStatus('idle');
+      setFeedback(null);
+      onSpeak(`Hebat sekali! Kamu sudah menuntaskan 5 langkah ${activeGameLabel}!`, 'pujian');
+    } else {
+      setTurnStep((s) => s + 1);
+      setRound((r) => r + 1);
+      setStatus('idle');
+      setFeedback(null);
+    }
+  };
+
+  const resetMiniTurn = () => {
+    setTurnStep(1);
+    setTurnStars(0);
+    setTurnCompleted(false);
+    setRound((r) => r + 1);
+    setStatus('idle');
+    setFeedback(null);
+  };
 
   // Derived quizzes
   const letterQuestion = useMemo(() => {
@@ -237,7 +270,11 @@ export function MiniGamesModule({ onSpeak, onRecordEvent }: MiniGamesModuleProps
 
   const switchGame = (gameId: MiniGameId) => {
     setActiveGame(gameId);
+    setTurnStep(1);
+    setTurnStars(0);
+    setTurnCompleted(false);
     setStatus('idle');
+    setFeedback(null);
     if (gameId === 'tebak-huruf') {
       onSpeak(`Cari huruf untuk gambar ${letterQuestion.target.word}!`, 'semangat');
     } else if (gameId === 'tebak-angka') {
@@ -268,6 +305,7 @@ export function MiniGamesModule({ onSpeak, onRecordEvent }: MiniGamesModuleProps
         setMatchedKeys(nextMatched);
         setFlippedIds([]);
         if (nextMatched.length === MEMORY_PAIRS.length) {
+          setFeedback({ tone: 'correct', message: 'Hore! Semua 4 pasangan gambar cocok semua!' });
           onSpeak('Hore! Semua pasangan gambar berhasil kamu cocokkan! Hebat sekali!', 'pujian');
           onRecordEvent({
             topic: 'game',
@@ -276,9 +314,15 @@ export function MiniGamesModule({ onSpeak, onRecordEvent }: MiniGamesModuleProps
             stars: 3,
           });
         } else {
+          setFeedback({ tone: 'correct', message: `Cocok! Gambar ${firstCard.label} ketemu!` });
           onSpeak(`Cocok! Gambar ${firstCard.label}!`, 'pujian');
         }
       } else {
+        setFeedback({
+          tone: 'retry',
+          message: 'Hampir sama!',
+          hint: 'Ingat letak kedua gambar tadi, lalu coba buka kartu lain ya.',
+        });
         onSpeak('Belum sama, ingat letak gambarnya lalu coba lagi ya!', 'petunjuk');
         window.setTimeout(() => {
           setFlippedIds([]);
@@ -303,12 +347,19 @@ export function MiniGamesModule({ onSpeak, onRecordEvent }: MiniGamesModuleProps
 
     if (isPuzzleSolved(nextOrder)) {
       setPuzzleCelebrated(true);
+      setFeedback({ tone: 'correct', message: `Yeay! Puzzle ${currentPuzzleTheme.title} tersusun sempurna!` });
       onSpeak(`Yeay! Puzzle ${currentPuzzleTheme.title} berhasil tersusun sempurna!`, 'pujian');
       onRecordEvent({
         topic: 'game',
         label: `Menyusun Puzzle ${currentPuzzleTheme.title}`,
         success: true,
         stars: 3,
+      });
+    } else {
+      setFeedback({
+        tone: 'retry',
+        message: 'Potongan sudah ditukar!',
+        hint: 'Bandingkan dengan Contoh Gambar Utuh di samping ya.',
       });
     }
   };
@@ -347,9 +398,52 @@ export function MiniGamesModule({ onSpeak, onRecordEvent }: MiniGamesModuleProps
         })}
       </div>
 
+      {/* 5-STEP TURN SUMMARY FOR QUIZ GAMES */}
+      {turnCompleted &&
+        (activeGame === 'tebak-huruf' ||
+          activeGame === 'tebak-angka' ||
+          activeGame === 'hitung-benda' ||
+          activeGame === 'warna-bentuk') && (
+          <div className="rounded-3xl border-2 border-[#A7F3D0] bg-gradient-to-b from-[#ECFDF5] to-white p-5 sm:p-8 shadow-sm space-y-5 text-center dark:border-[#245C3E] dark:from-[#0E241A] dark:to-[#10211A]">
+            <div className="space-y-1.5">
+              <p className="text-xs font-extrabold text-[#087C3B] dark:text-[#6EE7B7]">
+                Putaran 5 Langkah Selesai!
+              </p>
+              <h3 className="font-display text-2xl sm:text-3xl font-extrabold text-[#10281B] dark:text-[#EDF5F0]">
+                Hore! Kamu Menuntaskan {activeGameLabel}!
+              </h3>
+            </div>
+            <PassportTurnSummaryCard
+              activityTitle={`Permainan ${activeGameLabel} (5 Langkah)`}
+              starsEarned={Math.max(2, turnStars)}
+              levelLabel="PAUD-TK (3–6 Tahun)"
+            />
+            <div className="flex flex-wrap items-center justify-center gap-3">
+              <button
+                type="button"
+                onClick={resetMiniTurn}
+                className="inline-flex min-h-[52px] items-center gap-2 rounded-2xl bg-[#087C3B] px-6 py-3 text-sm sm:text-base font-extrabold text-white shadow-sm hover:bg-[#06612D]"
+              >
+                <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                Main Putaran Baru (Giliran Berikutnya)
+              </button>
+            </div>
+          </div>
+        )}
+
       {/* GAME 1: TEBAK HURUF */}
-      {activeGame === 'tebak-huruf' && (
-        <div className="rounded-3xl border-2 border-[#DCE8DF] bg-white p-5 sm:p-8 shadow-sm space-y-6 text-center dark:border-[#244536] dark:bg-[#10211A]">
+      {!turnCompleted && activeGame === 'tebak-huruf' && (
+        <div className="rounded-3xl border-2 border-[#DCE8DF] bg-white p-5 sm:p-8 shadow-sm space-y-5 text-center dark:border-[#244536] dark:bg-[#10211A]">
+          <StepProgressBar currentStep={turnStep} totalSteps={MINI_TURN_LENGTH} label="Langkah" />
+
+          {feedback && (
+            <FriendlyFeedbackBanner
+              tone={feedback.tone}
+              message={feedback.message}
+              hint={feedback.hint}
+            />
+          )}
+
           <div className="space-y-2">
             <p className="text-xs font-extrabold text-[#DC2626]">Game 1 · Tebak Huruf</p>
             <h3 className="font-display text-xl sm:text-2xl font-extrabold text-[#10281B] dark:text-[#EDF5F0]">
@@ -366,7 +460,7 @@ export function MiniGamesModule({ onSpeak, onRecordEvent }: MiniGamesModuleProps
             <button
               type="button"
               onClick={() => onSpeak(`Huruf awal untuk kata ${letterQuestion.target.word} adalah apa?`, 'semangat')}
-              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full bg-[#E0F2FE] px-4 py-1.5 text-xs font-extrabold text-[#0369A1]"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-[#E0F2FE] px-4 py-1.5 text-xs font-extrabold text-[#0369A1]"
             >
               <Volume2 className="h-4 w-4" aria-hidden="true" />
               Dengar Petunjuk Suara
@@ -380,8 +474,14 @@ export function MiniGamesModule({ onSpeak, onRecordEvent }: MiniGamesModuleProps
                 type="button"
                 onClick={() => {
                   if (item.letter === letterQuestion.target.letter) {
+                    if (status !== 'correct') setTurnStars((st) => st + 2);
                     setStatus('correct');
-                    onSpeak(`${pickRandomPraise(round)} Benar, huruf ${item.letter} untuk ${item.word}!`, 'pujian');
+                    const praise = pickRandomPraise(round);
+                    setFeedback({
+                      tone: 'correct',
+                      message: `${praise} Benar, huruf ${item.letter} untuk ${item.word}!`,
+                    });
+                    onSpeak(`${praise} Benar, huruf ${item.letter} untuk ${item.word}!`, 'pujian');
                     onRecordEvent({
                       topic: 'game',
                       label: `Game Tebak Huruf: ${item.letter}`,
@@ -391,7 +491,13 @@ export function MiniGamesModule({ onSpeak, onRecordEvent }: MiniGamesModuleProps
                     });
                   } else {
                     setStatus('wrong');
-                    onSpeak(`${pickRandomHint(round)} Kata ${letterQuestion.target.word} dimulai dari bunyi ${letterQuestion.target.letter}!`, 'petunjuk');
+                    const hint = pickRandomHint(round);
+                    setFeedback({
+                      tone: 'retry',
+                      message: hint,
+                      hint: `Kata "${letterQuestion.target.word}" diawali bunyi huruf ${letterQuestion.target.letter}. Yuk coba pilih lagi!`,
+                    });
+                    onSpeak(`${hint} Kata ${letterQuestion.target.word} dimulai dari bunyi ${letterQuestion.target.letter}!`, 'petunjuk');
                     onRecordEvent({
                       topic: 'game',
                       label: `Game Tebak Huruf: ${letterQuestion.target.letter}`,
@@ -400,7 +506,7 @@ export function MiniGamesModule({ onSpeak, onRecordEvent }: MiniGamesModuleProps
                     });
                   }
                 }}
-                className="min-h-[82px] rounded-3xl border-2 border-[#DCE8DF] bg-[#FFFDF6] font-display text-4xl font-extrabold text-[#10281B] shadow-xs transition-transform hover:scale-105 hover:border-[#087C3B] hover:bg-[#DCFCE7] dark:border-[#244536] dark:bg-[#12261E] dark:text-[#EDF5F0]"
+                className="min-h-[84px] rounded-3xl border-2 border-[#DCE8DF] bg-[#FFFDF6] font-display text-4xl font-extrabold text-[#10281B] shadow-xs transition-transform hover:scale-105 hover:border-[#087C3B] hover:bg-[#DCFCE7] dark:border-[#244536] dark:bg-[#12261E] dark:text-[#EDF5F0]"
               >
                 {item.letter}
                 <span className="text-2xl opacity-75">{item.lower}</span>
@@ -411,22 +517,29 @@ export function MiniGamesModule({ onSpeak, onRecordEvent }: MiniGamesModuleProps
           {status === 'correct' && (
             <button
               type="button"
-              onClick={() => {
-                setRound((r) => r + 1);
-                setStatus('idle');
-              }}
-              className="inline-flex min-h-[48px] items-center gap-2 rounded-2xl bg-[#087C3B] px-6 py-2.5 text-sm font-extrabold text-white shadow-sm hover:bg-[#06612D]"
+              onClick={advanceQuizStep}
+              className="inline-flex min-h-[52px] items-center gap-2 rounded-2xl bg-[#087C3B] px-6 py-3 text-sm sm:text-base font-extrabold text-white shadow-sm hover:bg-[#06612D]"
             >
               <Sparkles className="h-4 w-4" aria-hidden="true" />
-              Lanjut Soal Berikutnya (+2 Bintang!)
+              {turnStep >= MINI_TURN_LENGTH ? 'Lihat Ringkasan Paspor Baca' : 'Lanjut Langkah Berikutnya (+2 Bintang!)'}
             </button>
           )}
         </div>
       )}
 
       {/* GAME 2: TEBAK ANGKA */}
-      {activeGame === 'tebak-angka' && (
-        <div className="rounded-3xl border-2 border-[#DCE8DF] bg-white p-5 sm:p-8 shadow-sm space-y-6 text-center dark:border-[#244536] dark:bg-[#10211A]">
+      {!turnCompleted && activeGame === 'tebak-angka' && (
+        <div className="rounded-3xl border-2 border-[#DCE8DF] bg-white p-5 sm:p-8 shadow-sm space-y-5 text-center dark:border-[#244536] dark:bg-[#10211A]">
+          <StepProgressBar currentStep={turnStep} totalSteps={MINI_TURN_LENGTH} label="Langkah" />
+
+          {feedback && (
+            <FriendlyFeedbackBanner
+              tone={feedback.tone}
+              message={feedback.message}
+              hint={feedback.hint}
+            />
+          )}
+
           <div className="space-y-2">
             <p className="text-xs font-extrabold text-[#0284C7]">Game 2 · Tebak Angka</p>
             <h3 className="font-display text-xl sm:text-2xl font-extrabold text-[#10281B] dark:text-[#EDF5F0]">
@@ -449,8 +562,14 @@ export function MiniGamesModule({ onSpeak, onRecordEvent }: MiniGamesModuleProps
                 type="button"
                 onClick={() => {
                   if (num === numberQuestion.target.value) {
+                    if (status !== 'correct') setTurnStars((st) => st + 2);
                     setStatus('correct');
-                    onSpeak(`${pickRandomPraise(round + num)} Benar, itu angka ${numberQuestion.target.word}!`, 'pujian');
+                    const praise = pickRandomPraise(round + num);
+                    setFeedback({
+                      tone: 'correct',
+                      message: `${praise} Benar, itu angka ${numberQuestion.target.word} (${num})!`,
+                    });
+                    onSpeak(`${praise} Benar, itu angka ${numberQuestion.target.word}!`, 'pujian');
                     onRecordEvent({
                       topic: 'game',
                       label: `Game Tebak Angka: ${num}`,
@@ -460,6 +579,11 @@ export function MiniGamesModule({ onSpeak, onRecordEvent }: MiniGamesModuleProps
                     });
                   } else {
                     setStatus('wrong');
+                    setFeedback({
+                      tone: 'retry',
+                      message: `Itu angka ${num}, ayo coba lagi!`,
+                      hint: `Yuk cari angka "${numberQuestion.target.word}" yang tepat.`,
+                    });
                     onSpeak(`Itu angka ${num}. Ayo cari angka ${numberQuestion.target.word}!`, 'petunjuk');
                     onRecordEvent({
                       topic: 'game',
@@ -469,7 +593,7 @@ export function MiniGamesModule({ onSpeak, onRecordEvent }: MiniGamesModuleProps
                     });
                   }
                 }}
-                className="min-h-[82px] rounded-3xl border-2 border-[#DCE8DF] bg-[#FFFDF6] font-display font-mono-tabular text-4xl font-extrabold text-[#10281B] shadow-xs transition-transform hover:scale-105 hover:border-[#08A9EF] hover:bg-[#E0F2FE] dark:border-[#244536] dark:bg-[#12261E] dark:text-[#EDF5F0]"
+                className="min-h-[84px] rounded-3xl border-2 border-[#DCE8DF] bg-[#FFFDF6] font-display font-mono-tabular text-4xl font-extrabold text-[#10281B] shadow-xs transition-transform hover:scale-105 hover:border-[#08A9EF] hover:bg-[#E0F2FE] dark:border-[#244536] dark:bg-[#12261E] dark:text-[#EDF5F0]"
               >
                 {num}
               </button>
@@ -479,14 +603,11 @@ export function MiniGamesModule({ onSpeak, onRecordEvent }: MiniGamesModuleProps
           {status === 'correct' && (
             <button
               type="button"
-              onClick={() => {
-                setRound((r) => r + 1);
-                setStatus('idle');
-              }}
-              className="inline-flex min-h-[48px] items-center gap-2 rounded-2xl bg-[#087C3B] px-6 py-2.5 text-sm font-extrabold text-white shadow-sm hover:bg-[#06612D]"
+              onClick={advanceQuizStep}
+              className="inline-flex min-h-[52px] items-center gap-2 rounded-2xl bg-[#087C3B] px-6 py-3 text-sm sm:text-base font-extrabold text-white shadow-sm hover:bg-[#06612D]"
             >
               <Sparkles className="h-4 w-4" aria-hidden="true" />
-              Soal Berikutnya (+2 Bintang!)
+              {turnStep >= MINI_TURN_LENGTH ? 'Lihat Ringkasan Paspor Baca' : 'Langkah Berikutnya (+2 Bintang!)'}
             </button>
           )}
         </div>
@@ -495,6 +616,20 @@ export function MiniGamesModule({ onSpeak, onRecordEvent }: MiniGamesModuleProps
       {/* GAME 3: MENCOCOKKAN GAMBAR */}
       {activeGame === 'cocok-gambar' && (
         <div className="rounded-3xl border-2 border-[#DCE8DF] bg-white p-5 sm:p-7 shadow-sm space-y-5 dark:border-[#244536] dark:bg-[#10211A]">
+          <StepProgressBar
+            currentStep={Math.min(MEMORY_PAIRS.length, matchedKeys.length + 1)}
+            totalSteps={MEMORY_PAIRS.length}
+            label="Pasangan"
+          />
+
+          {feedback && (
+            <FriendlyFeedbackBanner
+              tone={feedback.tone}
+              message={feedback.message}
+              hint={feedback.hint}
+            />
+          )}
+
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <p className="text-xs font-extrabold text-[#087C3B]">Game 3 · Mencocokkan Gambar</p>
@@ -510,9 +645,10 @@ export function MiniGamesModule({ onSpeak, onRecordEvent }: MiniGamesModuleProps
                 setMemoryDeck(createMemoryDeck(nextRound));
                 setFlippedIds([]);
                 setMatchedKeys([]);
+                setFeedback(null);
                 onSpeak('Kartu sudah diacak baru! Ayo cari pasangannya!', 'semangat');
               }}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border-2 border-[#DCE4DF] bg-[#FFFDF6] px-4 py-2 text-xs font-extrabold text-[#10281B]"
+              className="inline-flex min-h-[46px] items-center gap-1.5 rounded-2xl border-2 border-[#DCE4DF] bg-[#FFFDF6] px-4 py-2 text-xs font-extrabold text-[#10281B]"
             >
               <RefreshCw className="h-4 w-4" aria-hidden="true" />
               Acak Ulang
@@ -554,9 +690,16 @@ export function MiniGamesModule({ onSpeak, onRecordEvent }: MiniGamesModuleProps
           </div>
 
           {matchedKeys.length === MEMORY_PAIRS.length && (
-            <div className="flex items-center justify-center gap-2 rounded-2xl bg-[#DCFCE7] p-3 text-sm font-extrabold text-[#087C3B]">
-              <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
-              <span>Hore! Semua 4 pasangan cocok! (+3 Bintang)</span>
+            <div className="space-y-4">
+              <div className="flex items-center justify-center gap-2 rounded-2xl bg-[#DCFCE7] p-3 text-sm font-extrabold text-[#087C3B]">
+                <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
+                <span>Hore! Semua 4 pasangan cocok! (+3 Bintang)</span>
+              </div>
+              <PassportTurnSummaryCard
+                activityTitle="Permainan Mencocokkan Gambar"
+                starsEarned={3}
+                levelLabel="PAUD-TK (3–6 Tahun)"
+              />
             </div>
           )}
         </div>
@@ -565,6 +708,20 @@ export function MiniGamesModule({ onSpeak, onRecordEvent }: MiniGamesModuleProps
       {/* GAME 4: MENYUSUN PUZZLE */}
       {activeGame === 'puzzle' && (
         <div className="rounded-3xl border-2 border-[#DCE8DF] bg-white p-5 sm:p-7 shadow-sm space-y-5 dark:border-[#244536] dark:bg-[#10211A]">
+          <StepProgressBar
+            currentStep={Math.max(1, puzzleOrder.filter((val, i) => val === i).length)}
+            totalSteps={4}
+            label="Potongan Tepat"
+          />
+
+          {feedback && (
+            <FriendlyFeedbackBanner
+              tone={feedback.tone}
+              message={feedback.message}
+              hint={feedback.hint}
+            />
+          )}
+
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <p className="text-xs font-extrabold text-[#7C3AED]">Game 4 · Menyusun Puzzle 2×2</p>
@@ -586,9 +743,10 @@ export function MiniGamesModule({ onSpeak, onRecordEvent }: MiniGamesModuleProps
                     setPuzzleOrder(createShuffledPuzzleOrder(idx + 1));
                     setSelectedTileIdx(null);
                     setPuzzleCelebrated(false);
+                    setFeedback(null);
                     onSpeak(`Ayo susun puzzle ${theme.title}!`, 'semangat');
                   }}
-                  className={`min-h-[40px] rounded-xl px-3 py-1.5 text-xs font-extrabold ${
+                  className={`min-h-[42px] rounded-xl px-3 py-1.5 text-xs font-extrabold ${
                     idx === puzzleThemeIdx
                       ? 'bg-[#7C3AED] text-white'
                       : 'border border-[#DCE4DF] bg-[#FFFDF6] text-[#10281B]'
@@ -644,8 +802,9 @@ export function MiniGamesModule({ onSpeak, onRecordEvent }: MiniGamesModuleProps
                   setRound((r) => r + 1);
                   setSelectedTileIdx(null);
                   setPuzzleCelebrated(false);
+                  setFeedback(null);
                 }}
-                className="mt-1 inline-flex items-center gap-1.5 rounded-xl border border-[#DCE4DF] bg-white px-3 py-1.5 text-xs font-bold text-[#10281B]"
+                className="mt-1 inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#DCE4DF] bg-white px-3.5 py-1.5 text-xs font-bold text-[#10281B]"
               >
                 <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
                 Acak Lagi
@@ -654,17 +813,34 @@ export function MiniGamesModule({ onSpeak, onRecordEvent }: MiniGamesModuleProps
           </div>
 
           {puzzleCelebrated && (
-            <div className="flex items-center justify-center gap-2 rounded-2xl bg-[#DCFCE7] p-3 text-sm font-extrabold text-[#087C3B]">
-              <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
-              <span>Hore! Puzzle {currentPuzzleTheme.title} selesai tersusun! (+3 Bintang)</span>
+            <div className="space-y-4">
+              <div className="flex items-center justify-center gap-2 rounded-2xl bg-[#DCFCE7] p-3 text-sm font-extrabold text-[#087C3B]">
+                <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
+                <span>Hore! Puzzle {currentPuzzleTheme.title} selesai tersusun! (+3 Bintang)</span>
+              </div>
+              <PassportTurnSummaryCard
+                activityTitle={`Menyusun Puzzle ${currentPuzzleTheme.title}`}
+                starsEarned={3}
+                levelLabel="PAUD-TK (3–6 Tahun)"
+              />
             </div>
           )}
         </div>
       )}
 
       {/* GAME 5: MENGHITUNG BENDA */}
-      {activeGame === 'hitung-benda' && (
-        <div className="rounded-3xl border-2 border-[#DCE8DF] bg-white p-5 sm:p-8 shadow-sm space-y-6 text-center dark:border-[#244536] dark:bg-[#10211A]">
+      {!turnCompleted && activeGame === 'hitung-benda' && (
+        <div className="rounded-3xl border-2 border-[#DCE8DF] bg-white p-5 sm:p-8 shadow-sm space-y-5 text-center dark:border-[#244536] dark:bg-[#10211A]">
+          <StepProgressBar currentStep={turnStep} totalSteps={MINI_TURN_LENGTH} label="Langkah" />
+
+          {feedback && (
+            <FriendlyFeedbackBanner
+              tone={feedback.tone}
+              message={feedback.message}
+              hint={feedback.hint}
+            />
+          )}
+
           <div className="space-y-1">
             <p className="text-xs font-extrabold text-[#F58220]">Game 5 · Menghitung Benda</p>
             <h3 className="font-display text-xl sm:text-2xl font-extrabold text-[#10281B] dark:text-[#EDF5F0]">
@@ -690,8 +866,14 @@ export function MiniGamesModule({ onSpeak, onRecordEvent }: MiniGamesModuleProps
                 type="button"
                 onClick={() => {
                   if (opt === countQuestion.target.value) {
+                    if (status !== 'correct') setTurnStars((st) => st + 2);
                     setStatus('correct');
-                    onSpeak(`${pickRandomPraise(round + opt)} Benar, semuanya ada ${opt} ${countQuestion.target.objectName}!`, 'pujian');
+                    const praise = pickRandomPraise(round + opt);
+                    setFeedback({
+                      tone: 'correct',
+                      message: `${praise} Benar, semuanya ada ${opt} ${countQuestion.target.objectName}!`,
+                    });
+                    onSpeak(`${praise} Benar, semuanya ada ${opt} ${countQuestion.target.objectName}!`, 'pujian');
                     onRecordEvent({
                       topic: 'game',
                       label: `Game Hitung Benda: ${opt} ${countQuestion.target.objectName}`,
@@ -701,6 +883,11 @@ export function MiniGamesModule({ onSpeak, onRecordEvent }: MiniGamesModuleProps
                     });
                   } else {
                     setStatus('wrong');
+                    setFeedback({
+                      tone: 'retry',
+                      message: 'Hampir tepat, ayo hitung bersama lagi!',
+                      hint: `Tunjuk gambar ${countQuestion.target.objectName} satu per satu dari kiri ke kanan ya.`,
+                    });
                     onSpeak(`Coba hitung lagi gambar ${countQuestion.target.objectName} satu per satu ya!`, 'petunjuk');
                     onRecordEvent({
                       topic: 'game',
@@ -710,7 +897,7 @@ export function MiniGamesModule({ onSpeak, onRecordEvent }: MiniGamesModuleProps
                     });
                   }
                 }}
-                className="min-h-[76px] rounded-3xl border-2 border-[#DCE8DF] bg-[#FFFDF6] font-display font-mono-tabular text-4xl font-extrabold text-[#10281B] hover:scale-105 hover:border-[#F58220] hover:bg-[#FFF7ED] dark:border-[#244536] dark:bg-[#12261E] dark:text-[#EDF5F0]"
+                className="min-h-[82px] rounded-3xl border-2 border-[#DCE8DF] bg-[#FFFDF6] font-display font-mono-tabular text-4xl font-extrabold text-[#10281B] hover:scale-105 hover:border-[#F58220] hover:bg-[#FFF7ED] dark:border-[#244536] dark:bg-[#12261E] dark:text-[#EDF5F0]"
               >
                 {opt}
               </button>
@@ -720,22 +907,29 @@ export function MiniGamesModule({ onSpeak, onRecordEvent }: MiniGamesModuleProps
           {status === 'correct' && (
             <button
               type="button"
-              onClick={() => {
-                setRound((r) => r + 1);
-                setStatus('idle');
-              }}
-              className="inline-flex min-h-[48px] items-center gap-2 rounded-2xl bg-[#087C3B] px-6 py-2.5 text-sm font-extrabold text-white shadow-sm hover:bg-[#06612D]"
+              onClick={advanceQuizStep}
+              className="inline-flex min-h-[52px] items-center gap-2 rounded-2xl bg-[#087C3B] px-6 py-3 text-sm sm:text-base font-extrabold text-white shadow-sm hover:bg-[#06612D]"
             >
               <Sparkles className="h-4 w-4" aria-hidden="true" />
-              Hitung Soal Berikutnya (+2 Bintang!)
+              {turnStep >= MINI_TURN_LENGTH ? 'Lihat Ringkasan Paspor Baca' : 'Hitung Langkah Berikutnya (+2 Bintang!)'}
             </button>
           )}
         </div>
       )}
 
       {/* GAME 6: TEBAK WARNA & BENTUK */}
-      {activeGame === 'warna-bentuk' && (
-        <div className="rounded-3xl border-2 border-[#DCE8DF] bg-white p-5 sm:p-8 shadow-sm space-y-6 text-center dark:border-[#244536] dark:bg-[#10211A]">
+      {!turnCompleted && activeGame === 'warna-bentuk' && (
+        <div className="rounded-3xl border-2 border-[#DCE8DF] bg-white p-5 sm:p-8 shadow-sm space-y-5 text-center dark:border-[#244536] dark:bg-[#10211A]">
+          <StepProgressBar currentStep={turnStep} totalSteps={MINI_TURN_LENGTH} label="Langkah" />
+
+          {feedback && (
+            <FriendlyFeedbackBanner
+              tone={feedback.tone}
+              message={feedback.message}
+              hint={feedback.hint}
+            />
+          )}
+
           <div className="space-y-2">
             <p className="text-xs font-extrabold text-[#DB2777]">
               Game 6 · Tebak {colorShapeQuestion.kind === 'color' ? 'Warna' : 'Bentuk'}
@@ -771,8 +965,14 @@ export function MiniGamesModule({ onSpeak, onRecordEvent }: MiniGamesModuleProps
                     type="button"
                     onClick={() => {
                       if (c.id === colorShapeQuestion.target.id) {
+                        if (status !== 'correct') setTurnStars((st) => st + 2);
                         setStatus('correct');
-                        onSpeak(`${pickRandomPraise(round)} Betul, itu warna ${c.name}, ${c.example}!`, 'pujian');
+                        const praise = pickRandomPraise(round);
+                        setFeedback({
+                          tone: 'correct',
+                          message: `${praise} Betul, itu warna ${c.name} (${c.example})!`,
+                        });
+                        onSpeak(`${praise} Betul, itu warna ${c.name}, ${c.example}!`, 'pujian');
                         onRecordEvent({
                           topic: 'game',
                           label: `Game Tebak Warna: ${c.name}`,
@@ -782,6 +982,11 @@ export function MiniGamesModule({ onSpeak, onRecordEvent }: MiniGamesModuleProps
                         });
                       } else {
                         setStatus('wrong');
+                        setFeedback({
+                          tone: 'retry',
+                          message: 'Ayo coba lagi!',
+                          hint: `Warna ini mirip seperti ${colorShapeQuestion.target.example}.`,
+                        });
                         onSpeak(`Coba lagi ya! Warna ini ${colorShapeQuestion.target.example}.`, 'petunjuk');
                         onRecordEvent({
                           topic: 'game',
@@ -791,7 +996,7 @@ export function MiniGamesModule({ onSpeak, onRecordEvent }: MiniGamesModuleProps
                         });
                       }
                     }}
-                    className="min-h-[64px] rounded-2xl border-2 border-[#DCE8DF] bg-[#FFFDF6] px-4 py-3 font-display text-lg font-extrabold text-[#10281B] hover:scale-[1.03] hover:border-[#DB2777] dark:border-[#244536] dark:bg-[#12261E] dark:text-[#EDF5F0]"
+                    className="min-h-[68px] rounded-2xl border-2 border-[#DCE8DF] bg-[#FFFDF6] px-4 py-3 font-display text-lg font-extrabold text-[#10281B] hover:scale-[1.03] hover:border-[#DB2777] dark:border-[#244536] dark:bg-[#12261E] dark:text-[#EDF5F0]"
                   >
                     {c.emoji} {c.name}
                   </button>
@@ -802,8 +1007,14 @@ export function MiniGamesModule({ onSpeak, onRecordEvent }: MiniGamesModuleProps
                     type="button"
                     onClick={() => {
                       if (s.id === colorShapeQuestion.target.id) {
+                        if (status !== 'correct') setTurnStars((st) => st + 2);
                         setStatus('correct');
-                        onSpeak(`${pickRandomPraise(round)} Benar sekali, itu bentuk ${s.name}!`, 'pujian');
+                        const praise = pickRandomPraise(round);
+                        setFeedback({
+                          tone: 'correct',
+                          message: `${praise} Benar sekali, itu bentuk ${s.name}!`,
+                        });
+                        onSpeak(`${praise} Benar sekali, itu bentuk ${s.name}!`, 'pujian');
                         onRecordEvent({
                           topic: 'game',
                           label: `Game Tebak Bentuk: ${s.name}`,
@@ -813,6 +1024,11 @@ export function MiniGamesModule({ onSpeak, onRecordEvent }: MiniGamesModuleProps
                         });
                       } else {
                         setStatus('wrong');
+                        setFeedback({
+                          tone: 'retry',
+                          message: 'Hampir benar, yuk coba lagi!',
+                          hint: colorShapeQuestion.target.hint,
+                        });
                         onSpeak(`Hampir benar! ${colorShapeQuestion.target.hint}`, 'petunjuk');
                         onRecordEvent({
                           topic: 'game',
@@ -822,7 +1038,7 @@ export function MiniGamesModule({ onSpeak, onRecordEvent }: MiniGamesModuleProps
                         });
                       }
                     }}
-                    className="min-h-[64px] rounded-2xl border-2 border-[#DCE8DF] bg-[#FFFDF6] px-4 py-3 font-display text-lg font-extrabold text-[#10281B] hover:scale-[1.03] hover:border-[#DB2777] dark:border-[#244536] dark:bg-[#12261E] dark:text-[#EDF5F0]"
+                    className="min-h-[68px] rounded-2xl border-2 border-[#DCE8DF] bg-[#FFFDF6] px-4 py-3 font-display text-lg font-extrabold text-[#10281B] hover:scale-[1.03] hover:border-[#DB2777] dark:border-[#244536] dark:bg-[#12261E] dark:text-[#EDF5F0]"
                   >
                     {s.name}
                   </button>
@@ -832,14 +1048,11 @@ export function MiniGamesModule({ onSpeak, onRecordEvent }: MiniGamesModuleProps
           {status === 'correct' && (
             <button
               type="button"
-              onClick={() => {
-                setRound((r) => r + 1);
-                setStatus('idle');
-              }}
-              className="inline-flex min-h-[48px] items-center gap-2 rounded-2xl bg-[#087C3B] px-6 py-2.5 text-sm font-extrabold text-white shadow-sm hover:bg-[#06612D]"
+              onClick={advanceQuizStep}
+              className="inline-flex min-h-[52px] items-center gap-2 rounded-2xl bg-[#087C3B] px-6 py-3 text-sm sm:text-base font-extrabold text-white shadow-sm hover:bg-[#06612D]"
             >
               <Sparkles className="h-4 w-4" aria-hidden="true" />
-              Lanjut Soal Berikutnya (+2 Bintang!)
+              {turnStep >= MINI_TURN_LENGTH ? 'Lihat Ringkasan Paspor Baca' : 'Lanjut Langkah Berikutnya (+2 Bintang!)'}
             </button>
           )}
         </div>

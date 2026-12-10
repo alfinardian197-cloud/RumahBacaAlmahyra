@@ -11,6 +11,7 @@ import {
   playTapSound,
 } from '../../../utils/earlyLearningAudio';
 import type { ArenaGameFinishPayload } from '../ArenaGameShell';
+import { FriendlyFeedbackBanner, StepProgressBar } from '../../StepProgressBar';
 
 interface MemoryCardItem {
   cardId: string;
@@ -84,6 +85,7 @@ export function MemoryCardGame({
   const [matchedKeys, setMatchedKeys] = useState<string[]>([]);
   const [moves, setMoves] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [feedback, setFeedback] = useState<{ tone: 'correct' | 'retry'; message: string; hint?: string } | null>(null);
 
   const handleFlip = (card: MemoryCardItem) => {
     if (busy) return;
@@ -110,6 +112,7 @@ export function MemoryCardGame({
 
         const praise = POSITIVE_PRAISE_PHRASES[nextMatched.length % POSITIVE_PRAISE_PHRASES.length];
         onMascotSpeak(`${praise} Kamu menemukan pasangan ${first.caption}!`, 'pujian');
+        setFeedback({ tone: 'correct', message: `${praise} Pasangan ${first.caption} ketemu!` });
 
         if (nextMatched.length === pairCount) {
           const efficiencyScore = Math.max(
@@ -127,6 +130,11 @@ export function MemoryCardGame({
       } else {
         playHintSound(muted);
         onMascotSpeak('Belum sama, ingat letak gambarnya dan coba buka lagi ya!', 'petunjuk');
+        setFeedback({
+          tone: 'retry',
+          message: 'Hampir cocok!',
+          hint: 'Ingat letak kedua gambarnya lalu buka kartu lain ya.',
+        });
         window.setTimeout(() => {
           setFlippedIds([]);
           setBusy(false);
@@ -137,12 +145,26 @@ export function MemoryCardGame({
 
   return (
     <div className="space-y-4">
+      <StepProgressBar
+        currentStep={Math.min(pairCount, matchedKeys.length + 1)}
+        totalSteps={pairCount}
+        label="Pasangan"
+      />
+
+      {feedback && (
+        <FriendlyFeedbackBanner
+          tone={feedback.tone}
+          message={feedback.message}
+          hint={feedback.hint}
+        />
+      )}
+
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[#FDF4FF] px-4 py-3 border border-[#F5D0FE] dark:bg-[#241229] dark:border-[#592366]">
         <p className="font-display text-sm sm:text-base font-extrabold text-[#10281B] dark:text-[#EDF5F0]">
           Pasangan Ditemukan: {matchedKeys.length} / {pairCount}
         </p>
         <p className="font-mono-tabular text-xs font-bold text-[#A21CAF] dark:text-[#F0ABFC]">
-          Langkah: {moves}
+          Percobaan: {moves}
         </p>
       </div>
 

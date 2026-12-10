@@ -65,6 +65,7 @@ interface ArenaHubProps {
   initialGameId?: string | null;
   initialCategoryId?: ArenaCategoryId | null;
   onClearInitialSelection?: () => void;
+  onBackHome?: () => void;
   onOpenLibrary?: () => void;
   onOpenPaud?: () => void;
 }
@@ -73,6 +74,7 @@ export function ArenaHub({
   initialGameId,
   initialCategoryId,
   onClearInitialSelection,
+  onBackHome,
   onOpenLibrary,
   onOpenPaud,
 }: ArenaHubProps) {
@@ -345,6 +347,7 @@ export function ArenaHub({
       {activeGame ? (
         <ArenaGameShell
           game={activeGame}
+          childName={progress.profile.name}
           defaultDifficulty={defaultDifficulty}
           muted={muted}
           onToggleMute={handleToggleMute}
@@ -355,6 +358,25 @@ export function ArenaHub({
         </ArenaGameShell>
       ) : (
         <>
+          {onBackHome && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#DCE8DF] bg-white px-4 py-2.5 shadow-xs dark:border-[#203D30] dark:bg-[#10211A]">
+              <button
+                type="button"
+                onClick={() => {
+                  stopIndonesianSpeech();
+                  onBackHome();
+                }}
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[#DCE4DF] bg-[#FFFDF6] px-4 py-2 text-sm font-extrabold text-[#10281B] hover:bg-[#FFF8E8] dark:border-[#274636] dark:bg-[#132920] dark:text-[#EDF5F0]"
+              >
+                <ArrowLeft className="h-4 w-4 shrink-0 text-[#087C3B] dark:text-[#6EE7B7]" aria-hidden="true" />
+                <span>Kembali ke Beranda</span>
+              </button>
+              <span className="text-xs font-bold text-[#4A5D54] dark:text-[#A2BCB0]">
+                Putaran singkat 3–5 menit · Ramah bergantian bermain
+              </span>
+            </div>
+          )}
+
           {/* ARENA BERMAIN HERO GREETING BANNER */}
           <section
             aria-label="Sambutan Arena Bermain Rumah Baca Almahyra"
@@ -435,7 +457,7 @@ export function ArenaHub({
                     type="button"
                     onClick={() => handleSelectAgeGroup(grp)}
                     aria-pressed={progress.profile.ageGroup === grp}
-                    className={`rounded-xl px-3.5 py-1.5 text-xs font-extrabold transition-colors ${
+                    className={`min-h-[44px] rounded-xl px-4 py-2 text-xs sm:text-sm font-extrabold transition-colors ${
                       progress.profile.ageGroup === grp
                         ? 'bg-[#087C3B] text-white shadow-xs'
                         : 'bg-white text-[#3B5246] border border-[#DCE4DF] hover:border-[#087C3B] dark:bg-[#132920] dark:border-[#244536] dark:text-[#DCECE4]'

@@ -14,13 +14,13 @@ import {
 } from 'lucide-react';
 import {
   getArenaCategoryById,
+  type ArenaCategoryId,
   type ArenaGameDef,
 } from '../../data/arenaGamesRegistry';
 import { DEFAULT_LOGO_URL } from '../../data/defaultDb';
 import {
   DIFFICULTY_META,
   type ArenaBadgeDef,
-  type ArenaCategoryId,
   type ArenaDifficulty,
   type ArenaMedal,
 } from '../../utils/arenaEngine';
@@ -32,6 +32,7 @@ import {
   speakIndonesian,
   stopIndonesianSpeech,
 } from '../../utils/earlyLearningAudio';
+import { PassportTurnSummaryCard } from '../PassportTurnSummaryCard';
 import { ResilientImage } from '../ResilientImage';
 
 export interface ArenaGameFinishPayload {
@@ -51,6 +52,7 @@ export interface ArenaGameResultSummary {
 
 interface ArenaGameShellProps {
   game: ArenaGameDef;
+  childName?: string;
   defaultDifficulty: ArenaDifficulty;
   muted: boolean;
   onToggleMute: () => void;
@@ -70,6 +72,7 @@ interface ArenaGameShellProps {
 
 export function ArenaGameShell({
   game,
+  childName,
   defaultDifficulty,
   muted,
   onToggleMute,
@@ -322,13 +325,13 @@ export function ArenaGameShell({
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-            <p className="text-xs font-semibold text-[#4A5D54] dark:text-[#A2BCB0]">
-              ✨ Tidak ada hukuman atau timer — bermain dengan ceria sambil mengumpulkan bintang!
+            <p className="text-xs sm:text-sm font-semibold text-[#4A5D54] dark:text-[#A2BCB0]">
+              Putaran singkat 3–5 menit tanpa batas waktu — nyaman untuk bergantian bermain!
             </p>
             <button
               type="button"
               onClick={handleStart}
-              className="inline-flex min-h-[54px] items-center justify-center gap-2.5 rounded-2xl bg-[#087C3B] px-8 py-3 text-base font-extrabold text-white shadow-lg transition-transform hover:scale-[1.02] hover:bg-[#06612D]"
+              className="inline-flex min-h-[56px] w-full sm:w-auto items-center justify-center gap-2.5 rounded-2xl bg-[#087C3B] px-8 py-3.5 text-base font-extrabold text-white shadow-lg transition-transform hover:scale-[1.02] hover:bg-[#06612D]"
             >
               <Play className="h-5 w-5 fill-current" aria-hidden="true" />
               <span>Mulai Bermain</span>
@@ -449,14 +452,22 @@ export function ArenaGameShell({
             </div>
           )}
 
+          <PassportTurnSummaryCard
+            activityTitle={`${game.title} (${category.title})`}
+            starsEarned={result.starsEarned}
+            pointsEarned={result.starsEarned * 5}
+            childName={childName}
+            levelLabel={DIFFICULTY_META[difficulty].badgeText}
+          />
+
           <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
             <button
               type="button"
               onClick={handleRestart}
-              className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-2xl bg-[#087C3B] px-6 py-3 text-sm font-extrabold text-white shadow-md hover:bg-[#06612D]"
+              className="inline-flex min-h-[52px] items-center justify-center gap-2 rounded-2xl bg-[#087C3B] px-6 py-3 text-sm sm:text-base font-extrabold text-white shadow-md hover:bg-[#06612D]"
             >
               <RotateCcw className="h-4 w-4" aria-hidden="true" />
-              <span>Main Lagi</span>
+              <span>Main Putaran Baru</span>
             </button>
 
             {difficulty !== 'sulit' && (
@@ -473,7 +484,7 @@ export function ArenaGameShell({
                     mood: 'semangat',
                   });
                 }}
-                className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-2xl bg-[#FFC51B] px-6 py-3 text-sm font-extrabold text-[#10281B] shadow-md hover:opacity-95"
+                className="inline-flex min-h-[52px] items-center justify-center gap-2 rounded-2xl bg-[#FFC51B] px-6 py-3 text-sm sm:text-base font-extrabold text-[#10281B] shadow-md hover:opacity-95"
               >
                 <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                 <span>Naik ke Level {difficulty === 'mudah' ? 'Sedang (TK A)' : 'Sulit (TK B)'}</span>
@@ -483,7 +494,7 @@ export function ArenaGameShell({
             <button
               type="button"
               onClick={onBack}
-              className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-2xl border-2 border-[#DCE4DF] bg-white px-6 py-3 text-sm font-extrabold text-[#10281B] hover:bg-[#F8FAF9] dark:border-[#244536] dark:bg-[#132920] dark:text-[#EDF5F0]"
+              className="inline-flex min-h-[52px] items-center justify-center gap-2 rounded-2xl border-2 border-[#DCE4DF] bg-white px-6 py-3 text-sm sm:text-base font-extrabold text-[#10281B] hover:bg-[#F8FAF9] dark:border-[#244536] dark:bg-[#132920] dark:text-[#EDF5F0]"
             >
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               <span>Pilih Permainan Lain</span>

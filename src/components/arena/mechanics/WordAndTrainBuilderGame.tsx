@@ -15,6 +15,7 @@ import {
   speakIndonesian,
 } from '../../../utils/earlyLearningAudio';
 import type { ArenaGameFinishPayload } from '../ArenaGameShell';
+import { FriendlyFeedbackBanner, StepProgressBar } from '../../StepProgressBar';
 
 interface BuilderPiece {
   id: string;
@@ -262,6 +263,7 @@ export function WordAndTrainBuilderGame({
   const [placed, setPlaced] = useState<BuilderPiece[]>([]);
   const [mistakes, setMistakes] = useState(0);
   const [score, setScore] = useState(0);
+  const [feedback, setFeedback] = useState<{ tone: 'correct' | 'retry'; message: string; hint?: string } | null>(null);
 
   const current = rounds[roundIdx];
 
@@ -281,6 +283,7 @@ export function WordAndTrainBuilderGame({
     setScore(nextScore);
     const praise = POSITIVE_PRAISE_PHRASES[roundIdx % POSITIVE_PRAISE_PHRASES.length];
     onMascotSpeak(`${praise} Susunanmu benar sekali!`, 'pujian');
+    setFeedback({ tone: 'correct', message: `${praise} Susunanmu benar sekali!` });
 
     window.setTimeout(() => {
       if (roundIdx + 1 >= rounds.length) {
@@ -293,6 +296,7 @@ export function WordAndTrainBuilderGame({
         setRoundIdx((prev) => prev + 1);
         setPlaced([]);
         setMistakes(0);
+        setFeedback(null);
       }
     }, 750);
   };
@@ -309,6 +313,11 @@ export function WordAndTrainBuilderGame({
         setMistakes((m) => m + 1);
         const retry = POSITIVE_RETRY_PHRASES[mistakes % POSITIVE_RETRY_PHRASES.length];
         onMascotSpeak(`${retry} Coba perhatikan urutan gambarnya sekali lagi!`, 'petunjuk');
+        setFeedback({
+          tone: 'retry',
+          message: retry,
+          hint: 'Ayo perhatikan urutan polanya pelan-pelan lalu pilih lagi ya!',
+        });
       }
       return;
     }
@@ -325,17 +334,33 @@ export function WordAndTrainBuilderGame({
         advanceRound(mistakes > 0);
       } else {
         onMascotSpeak('Bagus! Ayo pilih kartu berikutnya!', 'pujian');
+        setFeedback({ tone: 'correct', message: 'Bagus! Ayo pilih kartu berikutnya!' });
       }
     } else {
       playHintSound(muted);
       setMistakes((m) => m + 1);
       const retry = POSITIVE_RETRY_PHRASES[mistakes % POSITIVE_RETRY_PHRASES.length];
       onMascotSpeak(`${retry} Cari bagian yang cocok untuk kotak nomor ${placed.length + 1} ya!`, 'petunjuk');
+      setFeedback({
+        tone: 'retry',
+        message: retry,
+        hint: `Cari kartu yang cocok untuk kotak nomor ${placed.length + 1} ya!`,
+      });
     }
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
+      <StepProgressBar currentStep={roundIdx + 1} totalSteps={rounds.length} label="Langkah" />
+
+      {feedback && (
+        <FriendlyFeedbackBanner
+          tone={feedback.tone}
+          message={feedback.message}
+          hint={feedback.hint}
+        />
+      )}
+
       {/* Header Prompt */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#FFFBEB] px-4 py-3 border border-[#FDE68A] dark:bg-[#241C0F] dark:border-[#5C4418]">
         <div className="flex items-center gap-3">

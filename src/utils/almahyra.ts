@@ -274,12 +274,13 @@ export function filterBooksAdvanced(
     if (category !== 'Semua' && b.kategori !== category) return false;
     if (zona !== 'Semua' && b.zona !== zona) return false;
     if (sumberKatalog !== 'Semua' && b.sumberKatalog !== sumberKatalog) return false;
-    if (
-      readerLevel !== 'Semua' &&
-      (b.jenjangPembaca ?? 'Semua Usia') !== readerLevel &&
-      (b.jenjangPembaca ?? 'Semua Usia') !== 'Semua Usia'
-    ) {
-      return false;
+    if (readerLevel !== 'Semua') {
+      const bookLevel = b.jenjangPembaca ?? 'Semua Usia';
+      const matchesCombined =
+        readerLevel === 'PAUD-TK' && (bookLevel === 'PAUD' || bookLevel === 'TK' || bookLevel === 'PAUD-TK');
+      if (!matchesCombined && bookLevel !== readerLevel && bookLevel !== 'Semua Usia') {
+        return false;
+      }
     }
     if (opts.maxMinutes && (b.estimasiMenit ?? 5) > opts.maxMinutes) return false;
     if (opts.onlyFavorites && opts.favoriteBookIds && !opts.favoriteBookIds.has(b.id)) {

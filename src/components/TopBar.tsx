@@ -105,7 +105,7 @@ export function TopBar({
 
   return (
     <header className="sticky top-0 z-40 border-b border-[#E7E3D4] bg-white/95 backdrop-blur-md shadow-xs dark:border-[#203D30] dark:bg-[#0E1E17]/95">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-3 sm:px-5 lg:px-6">
+      <div className="mx-auto flex h-16 max-w-[1380px] items-center justify-between gap-3 px-3 sm:px-5 lg:px-6">
         {/* Brand Logo & Tagline */}
         <button
           type="button"
@@ -125,10 +125,10 @@ export function TopBar({
             alt={config.appName}
             loading="eager"
             fetchPriority="high"
-            className="h-10 w-10 object-contain shrink-0 drop-shadow-xs"
+            className="h-9 w-9 sm:h-10 sm:w-10 object-contain shrink-0 drop-shadow-xs"
           />
           <div className="leading-tight">
-            <span className="block font-display text-sm sm:text-base font-extrabold tracking-tight text-[#087C3B] dark:text-[#6EE7B7]">
+            <span className="block font-display text-sm font-extrabold tracking-tight text-[#087C3B] dark:text-[#6EE7B7]">
               {config.appName}
             </span>
             <span className="hidden 2xl:block text-[10px] font-bold text-[#4A5D54] dark:text-[#A2BCB0]">
@@ -140,7 +140,7 @@ export function TopBar({
         {/* Center Desktop Navigation */}
         {!session ? (
           <nav
-            className="hidden xl:flex items-center gap-0.5 min-w-0"
+            className="hidden xl:flex flex-1 items-center justify-center gap-1 min-w-0 px-1"
             aria-label="Navigasi utama Rumah Baca Almahyra"
           >
             {publicMenu.map((item) => {
@@ -152,7 +152,7 @@ export function TopBar({
                   type="button"
                   onClick={() => onSelectPublicPage(item.id)}
                   aria-current={isActive ? 'page' : undefined}
-                  className={`inline-flex items-center gap-1 rounded-full px-2 2xl:px-2.5 py-1.5 text-[11px] font-extrabold transition-all whitespace-nowrap shrink-0 ${
+                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 text-[11px] font-extrabold transition-all whitespace-nowrap shrink-0 ${
                     isActive
                       ? 'bg-[#087C3B] text-white shadow-sm'
                       : 'text-[#1F3A2C] hover:bg-[#FFF8E8] hover:text-[#087C3B] dark:text-[#CBE0D6] dark:hover:bg-[#152B22]'
@@ -319,54 +319,116 @@ export function TopBar({
               </div>
             )}
 
-            <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
-              {!session
-                ? publicMenu.map((item) => {
-                    const isActive = activePublicPage === item.id;
-                    const Icon = item.icon;
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => {
-                          onSelectPublicPage(item.id);
-                          setMobileMenuOpen(false);
-                        }}
-                        className={`flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-left text-sm font-bold ${
-                          isActive
-                            ? 'bg-[#087C3B] text-white'
-                            : 'bg-[#FFFDF6] text-[#10281B] hover:bg-[#FFF8E8] dark:bg-[#12261E] dark:text-[#EDF5F0]'
-                        }`}
-                      >
-                        <Icon
-                          className={`h-4 w-4 ${isActive ? 'text-white' : item.iconColor}`}
-                          aria-hidden="true"
-                        />
-                        <span>{item.label}</span>
-                      </button>
-                    );
-                  })
-                : tabs.map((tab) => {
-                    const isActive = activeTab === tab.id;
-                    return (
-                      <button
-                        key={tab.id}
-                        type="button"
-                        onClick={() => {
-                          onSelectTab(tab.id);
-                          setMobileMenuOpen(false);
-                        }}
-                        className={`flex items-center rounded-xl px-3.5 py-2.5 text-left text-sm font-bold ${
-                          isActive
-                            ? 'bg-[#087C3B] text-white'
-                            : 'bg-[#FFFDF6] text-[#10281B] hover:bg-[#FFF8E8] dark:bg-[#12261E] dark:text-[#EDF5F0]'
-                        }`}
-                      >
-                        {tab.label}
-                      </button>
-                    );
-                  })}
-            </div>
+            {!session ? (
+              <div className="space-y-3">
+                {audienceMode === 'petualang' ? (
+                  [
+                    {
+                      heading: 'Pojok Cerita',
+                      items: publicMenu.filter((m) =>
+                        ['beranda', 'jelajahi-buku', 'video-edukasi'].includes(m.id),
+                      ),
+                    },
+                    {
+                      heading: 'Permainan & Belajar',
+                      items: publicMenu.filter((m) =>
+                        ['arena-bermain', 'belajar-paud'].includes(m.id),
+                      ),
+                    },
+                    {
+                      heading: 'Misi Bintang & Paspor Baca',
+                      items: publicMenu.filter((m) =>
+                        ['petualangan', 'prestasi', 'keluarga'].includes(m.id),
+                      ),
+                    },
+                  ].map((group) => (
+                    <div key={group.heading} className="space-y-1.5">
+                      <p className="px-1 text-xs font-extrabold text-[#087C3B] dark:text-[#6EE7B7]">
+                        {group.heading}
+                      </p>
+                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                        {group.items.map((item) => {
+                          const isActive = activePublicPage === item.id;
+                          const Icon = item.icon;
+                          return (
+                            <button
+                              key={item.id}
+                              type="button"
+                              onClick={() => {
+                                onSelectPublicPage(item.id);
+                                setMobileMenuOpen(false);
+                              }}
+                              className={`flex min-h-[48px] items-center gap-3 rounded-2xl border px-4 py-3 text-left text-sm font-extrabold transition-colors ${
+                                isActive
+                                  ? 'border-[#087C3B] bg-[#087C3B] text-white shadow-xs'
+                                  : 'border-[#DCE8DF] bg-[#FFFDF6] text-[#10281B] hover:bg-[#FFF8E8] dark:border-[#244536] dark:bg-[#12261E] dark:text-[#EDF5F0]'
+                              }`}
+                            >
+                              <Icon
+                                className={`h-5 w-5 shrink-0 ${isActive ? 'text-white' : item.iconColor}`}
+                                aria-hidden="true"
+                              />
+                              <span>{item.label}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ))
+                ) : (
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    {publicMenu.map((item) => {
+                      const isActive = activePublicPage === item.id;
+                      const Icon = item.icon;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => {
+                            onSelectPublicPage(item.id);
+                            setMobileMenuOpen(false);
+                          }}
+                          className={`flex min-h-[48px] items-center gap-3 rounded-2xl border px-4 py-3 text-left text-sm font-extrabold ${
+                            isActive
+                              ? 'border-[#087C3B] bg-[#087C3B] text-white'
+                              : 'border-[#DCE8DF] bg-[#FFFDF6] text-[#10281B] hover:bg-[#FFF8E8] dark:border-[#244536] dark:bg-[#12261E] dark:text-[#EDF5F0]'
+                          }`}
+                        >
+                          <Icon
+                            className={`h-5 w-5 shrink-0 ${isActive ? 'text-white' : item.iconColor}`}
+                            aria-hidden="true"
+                          />
+                          <span>{item.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {tabs.map((tab) => {
+                  const isActive = activeTab === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => {
+                        onSelectTab(tab.id);
+                        setMobileMenuOpen(false);
+                      }}
+                      className={`flex min-h-[48px] items-center rounded-2xl border px-4 py-3 text-left text-sm font-extrabold ${
+                        isActive
+                          ? 'border-[#087C3B] bg-[#087C3B] text-white'
+                          : 'border-[#DCE8DF] bg-[#FFFDF6] text-[#10281B] hover:bg-[#FFF8E8] dark:border-[#244536] dark:bg-[#12261E] dark:text-[#EDF5F0]'
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
 
             <div className="border-t border-[#EEF3F0] pt-3 sm:hidden">
               {session ? (

@@ -24,6 +24,7 @@ import {
   speakEnglishWithIndonesian,
   speakIndonesian,
 } from '../../../utils/earlyLearningAudio';
+import { FriendlyFeedbackBanner, StepProgressBar } from '../../StepProgressBar';
 import type { ArenaGameFinishPayload } from '../ArenaGameShell';
 
 interface QuizOption {
@@ -65,6 +66,8 @@ export function VisualExploreQuizGame({
 }: VisualExploreQuizGameProps) {
   const meta = DIFFICULTY_META[difficulty];
   const [showEncyclopedia, setShowEncyclopedia] = useState(false);
+  const [feedback, setFeedback] = useState<{ tone: 'correct' | 'retry'; message: string; hint?: string } | null>(null);
+  const [pickedOptionId, setPickedOptionId] = useState<string | null>(null);
 
   const rounds = useMemo<ExploreQuizRound[]>(() => {
     const count = meta.roundsCount;
@@ -467,6 +470,10 @@ export function VisualExploreQuizGame({
     const nextScore = score + (hadMistake ? 0.8 : 1);
     setScore(nextScore);
     const praise = POSITIVE_PRAISE_PHRASES[roundIdx % POSITIVE_PRAISE_PHRASES.length];
+    setFeedback({
+      tone: 'correct',
+      message: `${praise} Jawabanmu tepat sekali!`,
+    });
     onMascotSpeak(`${praise} Jawabanmu tepat sekali!`, 'pujian');
 
     window.setTimeout(() => {
@@ -474,18 +481,21 @@ export function VisualExploreQuizGame({
         onFinish({
           score: Math.round(nextScore * 10),
           maxScore: rounds.length * 10,
-          summaryText: `Kamu menyelesaikan semua ${rounds.length} tantangan dengan hebat!`,
+          summaryText: `Kamu menyelesaikan semua ${rounds.length} langkah dengan hebat!`,
         });
       } else {
         setRoundIdx((i) => i + 1);
         setCountedIndices([]);
         setFoundHiddenIds([]);
         setMistakes(0);
+        setFeedback(null);
+        setPickedOptionId(null);
       }
-    }, 700);
+    }, 750);
   };
 
   const handleSelectOption = (opt: QuizOption) => {
+    setPickedOptionId(opt.id);
     if (opt.isCorrect) {
       playSuccessSound(muted);
       advance(mistakes > 0);
@@ -493,6 +503,11 @@ export function VisualExploreQuizGame({
       playHintSound(muted);
       setMistakes((m) => m + 1);
       const retry = POSITIVE_RETRY_PHRASES[mistakes % POSITIVE_RETRY_PHRASES.length];
+      setFeedback({
+        tone: 'retry',
+        message: `${retry}`,
+        hint: 'Tidak apa-apa, coba lihat gambarnya atau tekan Dengar Suara sekali lagi ya!',
+      });
       onMascotSpeak(`${retry} Coba perhatikan gambar atau suaranya sekali lagi ya!`, 'petunjuk');
     }
   };
@@ -515,17 +530,27 @@ export function VisualExploreQuizGame({
       if (next.length >= totalTargets) {
         advance(mistakes > 0);
       } else {
+        setFeedback({
+          tone: 'correct',
+          message: `Ketemu ${next.length}! Masih ada ${totalTargets - next.length} lagi.`,
+        });
         onMascotSpeak(`Ketemu ${next.length}! Masih ada ${totalTargets - next.length} lagi!`, 'pujian');
       }
     } else {
       playHintSound(muted);
       setMistakes((m) => m + 1);
+      setFeedback({
+        tone: 'retry',
+        message: 'Hampir ketemu! Yuk coba kotak lainnya.',
+        hint: 'Cari gambar yang sama persis dengan contoh di atas ya.',
+      });
       onMascotSpeak('Belum tepat, ayo cari gambar yang sama dengan petunjuk di atas!', 'petunjuk');
     }
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
+      <StepProgressBar currentStep={roundIdx + 1} totalSteps={rounds.length} />
       {/* Optional 44 Buah & Sayur Interactive Encyclopedia Drawer for Category F */}
       {variant === 'fruits-veggies-quiz' && (
         <div className="rounded-2xl border border-[#FECACA] bg-[#FEF2F2] p-3.5 dark:border-[#5E2222] dark:bg-[#261313]">
@@ -661,16 +686,32 @@ export function VisualExploreQuizGame({
         </div>
       )}
 
+      {feedback && (
+        <FriendlyFeedbackBanner
+          tone={feedback.tone}
+          message={feedback.message}
+          hint={feedback.hint}
+        />
+      )}
+
       {/* Choice Cards */}
       {current.options && (
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          {current.options.map((opt) => (
-            <button
-              key={opt.id}
-              type="button"
-              onClick={() => handleSelectOption(opt)}
-              className="flex min-h-[112px] flex-col items-center justify-center gap-1.5 rounded-2xl border-2 border-[#DCE8DF] bg-white p-4 text-center shadow-xs transition-all hover:-translate-y-1 hover:border-[#087C3B] hover:bg-[#F0FDF4] active:scale-95 dark:border-[#244536] dark:bg-[#132920]"
-            >
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+          {current.options.map((opt) => {
+            const isPicked = pickedOptionId === opt.id;
+            const stateClass =
+              isPicked && opt.isCorrect
+                ? 'border-[#16A34A] bg-[#ECFDF5] ring-4 ring-[#A7F3D0] dark:bg-[#103020]'
+                : isPicked && !opt.isCorrect
+                  ? 'border-[#F59E0B] bg-[#FFFBEB] ring-4 ring-[#FDE68A] dark:bg-[#291F0C]'
+                  : 'border-[#DCE8DF] bg-white hover:-translate-y-1 hover:border-[#087C3B] hover:bg-[#F0FDF4] dark:border-[#244536] dark:bg-[#132920]';
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => handleSelectOption(opt)}
+                className={`flex min-h-[120px] flex-col items-center justify-center gap-2 rounded-2xl border-2 p-4 text-center shadow-xs transition-all active:scale-95 ${stateClass}`}
+              >
               {opt.colorHex && (
                 <span
                   className="h-4 w-12 rounded-full"
@@ -695,8 +736,9 @@ export function VisualExploreQuizGame({
                   {opt.sub}
                 </span>
               )}
-            </button>
-          ))}
+              </button>
+            );
+          })}
         </div>
       )}
     </div>

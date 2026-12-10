@@ -13,6 +13,9 @@ import {
   speakIndonesian,
 } from '../../utils/earlyLearningAudio';
 
+import { PassportTurnSummaryCard } from '../PassportTurnSummaryCard';
+import { FriendlyFeedbackBanner, StepProgressBar } from '../StepProgressBar';
+
 interface BookPostReadingGamesProps {
   book: Book;
   onLaunchArenaGame?: (gameId: string) => void;
@@ -99,20 +102,32 @@ export function BookPostReadingGames({
     }
   };
 
+  const charSolved = charAnswer === activities.characterQuiz.correctIndex;
+  const orderSolved = pickedOrder.length === activities.storyOrderSteps.length;
+  const matchSolved = matchedPairIds.length === activities.pictureMatchPairs.length;
+  const completedStepsCount = (charSolved ? 1 : 0) + (orderSolved ? 1 : 0) + (matchSolved ? 1 : 0);
+  const currentActiveStep = Math.min(3, completedStepsCount + 1);
+
   return (
     <div className="space-y-6">
       <div className="rounded-2xl border-2 border-[#A7F3D0] bg-gradient-to-r from-[#ECFDF5] to-[#FFFDF6] p-4 sm:p-5 dark:border-[#245C3E] dark:from-[#10251C] dark:to-[#122019]">
         <p className="text-xs font-extrabold text-[#087C3B] dark:text-[#6EE7B7] flex items-center gap-1.5">
           <Sparkles className="h-4 w-4 text-[#F58220]" aria-hidden="true" />
-          Integrasi Perpustakaan Digital &amp; Arena Bermain
+          Permainan Setelah Membaca · Rumah Baca Almahyra
         </p>
         <h3 className="mt-1 font-display text-lg font-extrabold text-[#10281B] dark:text-[#EDF5F0]">
-          Aktivitas &amp; Permainan Setelah Membaca “{book.judul}”
+          3 Langkah Seru dari Cerita “{book.judul}”
         </h3>
-        <p className="text-xs text-[#4A5D54] dark:text-[#A2BCB0]">
-          Ayo bermain 3 tantangan seru berdasarkan cerita yang baru kamu baca, lalu lanjutkan petualangan di Arena Bermain!
+        <p className="text-xs sm:text-sm text-[#4A5D54] dark:text-[#A2BCB0]">
+          Selesaikan 3 langkah ringan ini, lalu catat bintangmu di Paspor Baca!
         </p>
       </div>
+
+      <StepProgressBar
+        currentStep={currentActiveStep}
+        totalSteps={3}
+        label="Langkah Aktivitas"
+      />
 
       {/* 1. Tebak Tokoh & Pesan Cerita */}
       <section className="rounded-2xl border border-[#DFD7C4] bg-[#FFFDF7] p-4 sm:p-5 space-y-3 dark:border-[#243B30] dark:bg-[#122019]">
@@ -146,11 +161,19 @@ export function BookPostReadingGames({
           })}
         </div>
         {charAnswer !== null && (
-          <p className="text-xs font-bold text-[#087C3B] dark:text-[#6EE7B7]">
-            {charAnswer === activities.characterQuiz.correctIndex
-              ? `⭐ ${activities.characterQuiz.explanation}`
-              : '💛 Tidak apa-apa! Coba pilih jawaban yang menunjukkan sikap baik dalam cerita ya.'}
-          </p>
+          <FriendlyFeedbackBanner
+            tone={charAnswer === activities.characterQuiz.correctIndex ? 'correct' : 'retry'}
+            message={
+              charAnswer === activities.characterQuiz.correctIndex
+                ? 'Hebat sekali! Jawabanmu tepat!'
+                : 'Belum tepat, yuk coba pilihan lainnya!'
+            }
+            hint={
+              charAnswer === activities.characterQuiz.correctIndex
+                ? activities.characterQuiz.explanation
+                : 'Pilih sikap baik yang sesuai dengan cerita yang baru kita baca ya.'
+            }
+          />
         )}
       </section>
 
@@ -265,9 +288,22 @@ export function BookPostReadingGames({
           </div>
         </div>
         {matchNotice && (
-          <p className="text-xs font-bold text-[#087C3B] dark:text-[#6EE7B7]">{matchNotice}</p>
+          <FriendlyFeedbackBanner
+            tone={matchNotice.includes('Belum') || matchNotice.includes('Ketuk') ? 'retry' : 'correct'}
+            message={matchNotice}
+          />
         )}
       </section>
+
+      {completedStepsCount === 3 && (
+        <PassportTurnSummaryCard
+          activityTitle={`Permainan Cerita: ${book.judul}`}
+          starsEarned={3}
+          pointsEarned={10}
+          levelLabel={book.jenjangPembaca ?? 'Semua Usia'}
+          familyPrompt={`Hore! Kamu sudah menamatkan 3 permainan dari cerita "${book.judul}". Catat judul dan bintang ini di Paspor Baca fisikmu, lalu ceritakan kembali kisahnya kepada keluarga di rumah!`}
+        />
+      )}
 
       {/* Recommended Arena Bermain Games based on this Book's Theme */}
       <section className="rounded-2xl border-2 border-[#FDE68A] bg-[#FFFBEB] p-4 sm:p-5 space-y-3 dark:border-[#5C4418] dark:bg-[#241C0F]">

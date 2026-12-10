@@ -12,6 +12,7 @@ import {
   playTapSound,
   speakIndonesian,
 } from '../../../utils/earlyLearningAudio';
+import { FriendlyFeedbackBanner, StepProgressBar } from '../../StepProgressBar';
 import type { ArenaGameFinishPayload } from '../ArenaGameShell';
 
 interface BubbleItem {
@@ -153,6 +154,7 @@ export function BubbleBalloonPopGame({
   const [wrongId, setWrongId] = useState<string | null>(null);
   const [score, setScore] = useState(0);
   const [mistakesInRound, setMistakesInRound] = useState(0);
+  const [feedback, setFeedback] = useState<{ tone: 'correct' | 'retry'; message: string; hint?: string } | null>(null);
 
   const currentRound = rounds[roundIdx];
   const remainingTargets = currentRound
@@ -185,6 +187,10 @@ export function BubbleBalloonPopGame({
         const nextScore = score + roundPoint;
         setScore(nextScore);
         const praise = POSITIVE_PRAISE_PHRASES[roundIdx % POSITIVE_PRAISE_PHRASES.length];
+        setFeedback({
+          tone: 'correct',
+          message: `${praise} Semua target pada langkah ini sudah ketemu!`,
+        });
         onMascotSpeak(`${praise} Semua target berhasil dipecahkan!`, 'pujian');
 
         window.setTimeout(() => {
@@ -192,15 +198,20 @@ export function BubbleBalloonPopGame({
             onFinish({
               score: Math.round(nextScore * 10),
               maxScore: totalRounds * 10,
-              summaryText: `Kamu menyelesaikan ${totalRounds} ronde ${isBalloons ? 'balon' : 'gelembung'} dengan penuh semangat!`,
+              summaryText: `Kamu menyelesaikan ${totalRounds} langkah ${isBalloons ? 'balon' : 'gelembung'} dengan penuh semangat!`,
             });
           } else {
             setRoundIdx((prev) => prev + 1);
             setPoppedIds([]);
             setMistakesInRound(0);
+            setFeedback(null);
           }
         }, 700);
       } else {
+        setFeedback({
+          tone: 'correct',
+          message: `Tepat! Masih ada ${left} lagi yang sama.`,
+        });
         onMascotSpeak(`Pintar! Masih ada ${left} lagi yang sama, ayo cari!`, 'pujian');
       }
     } else {
@@ -208,12 +219,19 @@ export function BubbleBalloonPopGame({
       setWrongId(item.id);
       setMistakesInRound((m) => m + 1);
       const retry = POSITIVE_RETRY_PHRASES[mistakesInRound % POSITIVE_RETRY_PHRASES.length];
+      setFeedback({
+        tone: 'retry',
+        message: `${retry} Yang barusan "${item.label}".`,
+        hint: `Yuk cari yang "${currentRound.targetDisplay}" pelan-pelan ya!`,
+      });
       onMascotSpeak(`${retry} Itu ${item.label}. Cari yang ${currentRound.targetDisplay} ya!`, 'petunjuk');
     }
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
+      <StepProgressBar currentStep={roundIdx + 1} totalSteps={totalRounds} />
+
       {/* Progress & Target Prompt Banner */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#F0FDF4] px-4 py-3 border border-[#BBF7D0] dark:bg-[#12261E] dark:border-[#245C3E]">
         <div className="flex items-center gap-3">
@@ -222,7 +240,7 @@ export function BubbleBalloonPopGame({
           </div>
           <div>
             <p className="text-xs font-bold text-[#087C3B] dark:text-[#6EE7B7]">
-              Ronde {roundIdx + 1} dari {totalRounds} · Sisa target: {remainingTargets}
+              Langkah {roundIdx + 1} dari {totalRounds} · Sisa target: {remainingTargets}
             </p>
             <p className="font-display text-base sm:text-lg font-extrabold text-[#10281B] dark:text-[#EDF5F0]">
               {currentRound.promptLabel}
@@ -242,6 +260,14 @@ export function BubbleBalloonPopGame({
           Dengar Target
         </button>
       </div>
+
+      {feedback && (
+        <FriendlyFeedbackBanner
+          tone={feedback.tone}
+          message={feedback.message}
+          hint={feedback.hint}
+        />
+      )}
 
       {/* Play Sky Arena */}
       <div className="rounded-3xl border-2 border-[#BAE6FD] bg-gradient-to-b from-[#E0F2FE] via-[#F0F9FF] to-[#ECFDF5] p-5 sm:p-7 dark:border-[#1D446B] dark:from-[#0E1E2E] dark:via-[#112434] dark:to-[#0E241C]">
