@@ -8,6 +8,7 @@ import {
   ChevronRight,
   ExternalLink,
   FileText,
+  Gamepad2,
   Heart,
   HelpCircle,
   Info,
@@ -39,6 +40,7 @@ import {
   getStorySoundtrackProfile,
   storyAudioEngine,
 } from '../utils/storyAudioEngine';
+import { BookPostReadingGames } from './arena/BookPostReadingGames';
 import { CustomBookCoverSvg } from './CustomBookCoverSvg';
 import { RealActionMissionCard } from './RealActionMissionCard';
 import { ResilientImage } from './ResilientImage';
@@ -58,6 +60,7 @@ interface BookReaderModalProps {
   onOpenLogin: () => void;
   onQuickClaimStamp?: (book: Book) => { alreadyClaimed: boolean };
   onClaimRealAction?: (book: Book, note?: string) => { alreadyClaimed: boolean };
+  onLaunchArenaGame?: (gameId: string) => void;
   onRecordReading: (params: {
     bookId: string;
     lastPage: number;
@@ -71,7 +74,7 @@ interface BookReaderModalProps {
   }) => Promise<void>;
 }
 
-type ReaderTab = 'read' | 'pdf' | 'quiz' | 'journal' | 'info';
+type ReaderTab = 'read' | 'pdf' | 'quiz' | 'games' | 'journal' | 'info';
 
 export function BookReaderModal({
   book,
@@ -84,6 +87,7 @@ export function BookReaderModal({
   onOpenLogin,
   onQuickClaimStamp,
   onClaimRealAction,
+  onLaunchArenaGame,
   onRecordReading,
 }: BookReaderModalProps) {
   const flipPages = useMemo(() => (book ? buildFlipbookPages(book) : []), [book]);
@@ -488,6 +492,20 @@ export function BookReaderModal({
 
                 <button
                   type="button"
+                  onClick={() => handleSelectTab('games')}
+                  className={`inline-flex min-h-[32px] items-center gap-1 rounded-lg px-2 sm:px-2.5 py-1 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                    activeTab === 'games'
+                      ? 'bg-[#7C3AED] text-white shadow-xs font-bold'
+                      : 'text-[#4B5A50] hover:text-[#1C2820] dark:text-[#A4B9AE] dark:hover:text-white'
+                  }`}
+                >
+                  <Gamepad2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span className="sm:hidden">Main</span>
+                  <span className="hidden sm:inline">Permainan Cerita</span>
+                </button>
+
+                <button
+                  type="button"
                   onClick={() => handleSelectTab('journal')}
                   className={`inline-flex min-h-[32px] items-center gap-1 rounded-lg px-2 sm:px-2.5 py-1 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
                     activeTab === 'journal'
@@ -851,17 +869,37 @@ export function BookReaderModal({
                   >
                     Periksa Jawaban Kuis
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => handleSelectTab('journal')}
-                    style={{ backgroundColor: db.config.accentColor }}
-                    className="inline-flex items-center gap-1.5 rounded-xl px-5 py-2.5 text-xs font-bold text-[#10281B] hover:opacity-95"
-                  >
-                    Buka Misi &amp; Klaim Stempel E-Paspor
-                    <ChevronRight className="h-4 w-4" aria-hidden="true" />
-                  </button>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => handleSelectTab('games')}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-[#7C3AED] px-4 py-2.5 text-xs font-bold text-white hover:opacity-95"
+                    >
+                      <Gamepad2 className="h-4 w-4" aria-hidden="true" />
+                      Permainan Cerita
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleSelectTab('journal')}
+                      style={{ backgroundColor: db.config.accentColor }}
+                      className="inline-flex items-center gap-1.5 rounded-xl px-5 py-2.5 text-xs font-bold text-[#10281B] hover:opacity-95"
+                    >
+                      Buka Misi &amp; Klaim Stempel E-Paspor
+                      <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                  </div>
                 </div>
               </div>
+            )}
+
+            {activeTab === 'games' && (
+              <BookPostReadingGames
+                book={book}
+                onLaunchArenaGame={(gameId) => {
+                  handleExitReader();
+                  onLaunchArenaGame?.(gameId);
+                }}
+              />
             )}
 
             {activeTab === 'journal' && (

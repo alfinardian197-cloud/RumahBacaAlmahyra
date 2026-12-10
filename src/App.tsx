@@ -99,9 +99,10 @@ export default function App() {
   );
   const [loginOpen, setLoginOpen] = useState(false);
   const [readingBookId, setReadingBookId] = useState<string | null>(null);
+  const [pendingArenaGameId, setPendingArenaGameId] = useState<string | null>(null);
 
   const [publicPage, setPublicPage] = useState<PublicPageId>('beranda');
-  const [memberPage, setMemberPage] = useState<'passport' | 'paud' | 'catalog' | 'schedule'>('passport');
+  const [memberPage, setMemberPage] = useState<'passport' | 'arena' | 'paud' | 'catalog' | 'schedule'>('passport');
   const [adminPage, setAdminPage] = useState<'data' | 'reports' | 'appearance'>('data');
 
   const authHeaders = useMemo((): Record<string, string> => {
@@ -540,6 +541,7 @@ export default function App() {
     if (session.role === 'anggota') {
       return [
         { id: 'passport', label: 'E-Paspor Saya' },
+        { id: 'arena', label: 'Arena Bermain' },
         { id: 'paud', label: 'Belajar 3–6 Th' },
         { id: 'catalog', label: 'Katalog & Misi' },
         { id: 'schedule', label: 'Riwayat & Jadwal' },
@@ -562,12 +564,27 @@ export default function App() {
     if (!session) {
       handleSelectPublicPage(id as PublicPageId);
     } else if (session.role === 'anggota') {
-      setMemberPage(id as 'passport' | 'paud' | 'catalog' | 'schedule');
+      setMemberPage(id as 'passport' | 'arena' | 'paud' | 'catalog' | 'schedule');
     } else {
       setAdminPage(id as 'data' | 'reports' | 'appearance');
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
+
+  const handleLaunchArenaGameFromBook = useCallback(
+    (gameId: string) => {
+      setReadingBookId(null);
+      setPendingArenaGameId(gameId);
+      if (!session) {
+        setAudienceMode('petualang');
+        setPublicPage('arena-bermain');
+      } else if (session.role === 'anggota') {
+        setMemberPage('arena');
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [session],
+  );
 
   return (
     <div className="min-h-screen bg-[#FFFDF6] text-[#10281B] dark:bg-[#091410] dark:text-[#EDF5F0]">
@@ -624,12 +641,16 @@ export default function App() {
           onToggleFavorite={handleToggleFavorite}
           onSubmitCreation={handleSubmitCreation}
           onSubmitTestimonial={handleSubmitTestimonial}
+          initialArenaGameId={pendingArenaGameId}
+          onClearInitialArenaGame={() => setPendingArenaGameId(null)}
         />
       ) : session.role === 'anggota' ? (
         <MemberPortal
           db={db}
           session={session}
           activePage={memberPage}
+          initialArenaGameId={pendingArenaGameId}
+          onClearInitialArenaGame={() => setPendingArenaGameId(null)}
           onReadBook={(book) => setReadingBookId(book.id)}
           onToggleFavorite={handleToggleFavorite}
           onSubmitCreation={handleSubmitCreation}
@@ -658,6 +679,7 @@ export default function App() {
         onOpenLogin={() => setLoginOpen(true)}
         onQuickClaimStamp={handleQuickClaimStamp}
         onClaimRealAction={handleClaimRealAction}
+        onLaunchArenaGame={handleLaunchArenaGameFromBook}
         onRecordReading={handleRecordReading}
       />
 

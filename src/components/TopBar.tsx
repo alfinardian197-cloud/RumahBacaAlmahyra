@@ -2,6 +2,7 @@ import { useState } from 'react';
 import {
   BookOpen,
   Compass,
+  Gamepad2,
   HeartHandshake,
   Home,
   LogIn,
@@ -30,6 +31,7 @@ export type PublicRoleMode = 'petualang' | 'telaga';
 
 export type PublicPageId =
   | 'beranda'
+  | 'arena-bermain'
   | 'belajar-paud'
   | 'jelajahi-buku'
   | 'petualangan'
@@ -62,11 +64,12 @@ const PETUALANG_MENU: Array<{
   iconColor: string;
 }> = [
   { id: 'beranda', label: 'Beranda', icon: Home, iconColor: 'text-[#087C3B]' },
+  { id: 'jelajahi-buku', label: 'Perpustakaan', icon: BookOpen, iconColor: 'text-[#08A9EF]' },
+  { id: 'arena-bermain', label: 'Arena Bermain', icon: Gamepad2, iconColor: 'text-[#7C3AED]' },
   { id: 'belajar-paud', label: 'Belajar 3–6 Th', icon: Smile, iconColor: 'text-[#EC4899]' },
-  { id: 'jelajahi-buku', label: 'Jelajahi Buku', icon: BookOpen, iconColor: 'text-[#08A9EF]' },
   { id: 'petualangan', label: 'Petualangan', icon: Compass, iconColor: 'text-[#F58220]' },
-  { id: 'video-edukasi', label: 'Video Edukasi', icon: PlayCircle, iconColor: 'text-[#DC2626]' },
-  { id: 'keluarga', label: 'Dunia Keluarga', icon: Users, iconColor: 'text-[#1D4ED8]' },
+  { id: 'video-edukasi', label: 'Video', icon: PlayCircle, iconColor: 'text-[#DC2626]' },
+  { id: 'keluarga', label: 'Keluarga', icon: Users, iconColor: 'text-[#1D4ED8]' },
   { id: 'prestasi', label: 'Prestasi', icon: Trophy, iconColor: 'text-[#D97706]' },
 ];
 
@@ -149,7 +152,7 @@ export function TopBar({
                   type="button"
                   onClick={() => onSelectPublicPage(item.id)}
                   aria-current={isActive ? 'page' : undefined}
-                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 text-[11px] font-extrabold transition-all whitespace-nowrap shrink-0 ${
+                  className={`inline-flex items-center gap-1 rounded-full px-2 2xl:px-2.5 py-1.5 text-[11px] font-extrabold transition-all whitespace-nowrap shrink-0 ${
                     isActive
                       ? 'bg-[#087C3B] text-white shadow-sm'
                       : 'text-[#1F3A2C] hover:bg-[#FFF8E8] hover:text-[#087C3B] dark:text-[#CBE0D6] dark:hover:bg-[#152B22]'

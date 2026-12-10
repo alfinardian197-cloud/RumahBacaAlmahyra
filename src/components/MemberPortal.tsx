@@ -39,6 +39,7 @@ import { LevelProgressionInfographic } from './AlmahyraInfographics';
 import { BookCard } from './BookCard';
 import { Card3DPassport } from './Card3DPassport';
 import { CustomBookCoverSvg } from './CustomBookCoverSvg';
+import { ArenaHub } from './arena/ArenaHub';
 import { DigitalCertificateModal } from './DigitalCertificateModal';
 import { EarlyLearningHub } from './earlyLearning/EarlyLearningHub';
 import { EducationalVideosSection } from './EducationalVideosSection';
@@ -47,7 +48,9 @@ import { ResilientImage } from './ResilientImage';
 interface MemberPortalProps {
   db: AlmahyraDatabase;
   session: AuthSession;
-  activePage: 'passport' | 'paud' | 'catalog' | 'schedule';
+  activePage: 'passport' | 'arena' | 'paud' | 'catalog' | 'schedule';
+  initialArenaGameId?: string | null;
+  onClearInitialArenaGame?: () => void;
   onReadBook: (book: Book) => void;
   onToggleFavorite: (book: Book) => void;
   onSubmitCreation: (payload: {
@@ -74,6 +77,8 @@ export function MemberPortal({
   db,
   session,
   activePage,
+  initialArenaGameId,
+  onClearInitialArenaGame,
   onReadBook,
   onToggleFavorite,
   onModerateCreation,
@@ -964,6 +969,13 @@ export function MemberPortal({
       )}
 
       {activePage === 'paud' && <EarlyLearningHub />}
+
+      {activePage === 'arena' && (
+        <ArenaHub
+          initialGameId={initialArenaGameId}
+          onClearInitialSelection={onClearInitialArenaGame}
+        />
+      )}
 
       <DigitalCertificateModal
         open={certOpen}

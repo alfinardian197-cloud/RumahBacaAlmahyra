@@ -9,6 +9,7 @@ import {
   ChevronRight,
   Clock,
   Filter,
+  Gamepad2,
   Heart,
   Home,
   MessageCircle,
@@ -68,6 +69,8 @@ import { HomepageShowcaseStage } from './HomepageShowcaseStage';
 import { LeaderboardAndStoryStudio } from './LeaderboardAndStoryStudio';
 import { PassportAndQuizHub } from './PassportAndQuizHub';
 import { PWAInstallButton } from './PWAInstallButton';
+import { ARENA_CATEGORIES, type ArenaCategoryId } from '../data/arenaGamesRegistry';
+import { ArenaHub } from './arena/ArenaHub';
 import {
   EarlyLearningHub,
   type EarlyLearningSectionId,
@@ -99,6 +102,8 @@ interface PublicLandingProps {
   onSubmitTestimonial: (
     payload: CreateTestimonialInput,
   ) => Promise<{ ok: boolean; message: string }>;
+  initialArenaGameId?: string | null;
+  onClearInitialArenaGame?: () => void;
 }
 
 const TELAGA_PILLARS = [
@@ -216,6 +221,8 @@ export function PublicLanding({
   onReadBook,
   onToggleFavorite,
   onSubmitTestimonial,
+  initialArenaGameId,
+  onClearInitialArenaGame,
 }: PublicLandingProps) {
   const { config, books, schedules, members } = db;
   const stats = useMemo(() => computeLibraryStats(db), [db]);
@@ -252,6 +259,7 @@ export function PublicLanding({
   const [selectedVideoId, setSelectedVideoId] = useState<string | undefined>(undefined);
   const [paudInitialSection, setPaudInitialSection] =
     useState<EarlyLearningSectionId>('huruf');
+  const [selectedArenaCatId, setSelectedArenaCatId] = useState<ArenaCategoryId | null>(null);
 
   const handleOpenPaud = (section: EarlyLearningSectionId = 'huruf') => {
     setPaudInitialSection(section);
@@ -1074,6 +1082,63 @@ export function PublicLanding({
               </div>
             </section>
 
+            {/* Spotlight Arena Bermain Edukasi Anak (13 Kategori A–M) */}
+            <section
+              aria-label="Arena Bermain Rumah Baca Almahyra 13 Kategori"
+              className="rounded-3xl border-2 border-[#DDD6FE] bg-gradient-to-br from-[#F5F3FF] via-[#FFFDF6] to-[#FEF3C7] p-5 sm:p-6 shadow-sm space-y-4 dark:border-[#432B6E] dark:from-[#1B142B] dark:via-[#10211A] dark:to-[#241C0F]"
+            >
+              <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                <div className="space-y-1">
+                  <p className="text-xs font-extrabold text-[#7C3AED] dark:text-[#C4B5FD]">
+                    Taman Bermain Edukasi · PAUD, TK A &amp; TK B
+                  </p>
+                  <h2 className="font-display text-xl sm:text-2xl font-extrabold text-[#10281B] dark:text-[#EDF5F0]">
+                    Arena Bermain Rumah Baca Almahyra (13 Kategori Permainan)
+                  </h2>
+                  <p className="text-xs sm:text-sm text-[#3B5246] dark:text-[#CBE0D6] max-w-2xl">
+                    Mainkan gelembung huruf, papan menulis, kereta angka, pilah 44 buah &amp; sayur, dunia hewan, 13 profesi, budaya Indonesia, Bahasa Inggris dasar, labirin kognitif, hingga simulasi toko uang Rupiah!
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedArenaCatId(null);
+                    onChangePage('arena-bermain');
+                  }}
+                  className="inline-flex min-h-[50px] shrink-0 items-center justify-center gap-2 rounded-2xl bg-[#7C3AED] px-6 py-3 text-sm font-extrabold text-white shadow-md transition-transform hover:scale-[1.03] hover:bg-[#6D28D9]"
+                >
+                  <Gamepad2 className="h-5 w-5 text-[#FFC51B]" aria-hidden="true" />
+                  <span>Masuk Arena Bermain</span>
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5">
+                {ARENA_CATEGORIES.slice(0, 7).map((cat) => (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    onClick={() => {
+                      setSelectedArenaCatId(cat.id);
+                      onChangePage('arena-bermain');
+                    }}
+                    className="flex flex-col items-center justify-center gap-1 rounded-2xl border-2 border-white bg-white/90 px-3 py-3 text-center shadow-xs transition-transform hover:-translate-y-0.5 hover:border-[#7C3AED] dark:border-[#244536] dark:bg-[#12261E]"
+                  >
+                    <span className="text-2xl leading-none" aria-hidden="true">
+                      {cat.emoji}
+                    </span>
+                    <span className="font-display text-xs font-extrabold text-[#10281B] dark:text-[#EDF5F0]">
+                      {cat.shortTitle}
+                    </span>
+                    <span className="text-[10px] font-semibold text-[#4A5D54] dark:text-[#A2BCB0]">
+                      Kategori {cat.code}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </section>
+
             <HomepageShowcaseStage
               books={books}
               featuredBook={dailyFeaturedBook}
@@ -1142,7 +1207,22 @@ export function PublicLanding({
         />
       )}
 
-      {activePage !== 'beranda' && activePage !== 'belajar-paud' && (
+      {activePage === 'arena-bermain' && (
+        <ArenaHub
+          initialGameId={initialArenaGameId}
+          initialCategoryId={selectedArenaCatId}
+          onClearInitialSelection={() => {
+            setSelectedArenaCatId(null);
+            onClearInitialArenaGame?.();
+          }}
+          onOpenLibrary={() => onChangePage('jelajahi-buku')}
+          onOpenPaud={() => handleOpenPaud('huruf')}
+        />
+      )}
+
+      {activePage !== 'beranda' &&
+        activePage !== 'belajar-paud' &&
+        activePage !== 'arena-bermain' && (
         <div className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-10">
           {(activePage === 'jelajahi-buku' || activePage === 'telaga-katalog') && (
             <div className="space-y-10">
@@ -1605,6 +1685,14 @@ export function PublicLanding({
           </div>
 
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-bold text-[#E6F9EE]">
+            <button
+              type="button"
+              onClick={() => onChangePage('arena-bermain')}
+              className="inline-flex items-center gap-1.5 hover:text-[#FFC51B]"
+            >
+              <Gamepad2 className="h-3.5 w-3.5" aria-hidden="true" />
+              Arena Bermain
+            </button>
             <button
               type="button"
               onClick={() => handleOpenPaud('huruf')}
